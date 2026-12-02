@@ -1,0 +1,9 @@
+{
+  "sku": "ORBIT-001",
+  "title": "Orbit Field Notebook",
+  "marker": "ORBIT-LAUNCH-2026",
+  "price_cents": 2400,
+  "currency": "USD",
+  "available": true,
+  "features": ["Lay-flat binding", "Recycled paper", "Pocket format"]
+}

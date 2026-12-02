@@ -1,0 +1,12 @@
+worker_class = "gthread"
+workers = 2
+threads = 4
+backlog = 256
+keepalive = 5
+timeout = 30
+graceful_timeout = 30
+max_requests = 0
+reload = False
+accesslog = None
+loglevel = "info"
+capture_output = True

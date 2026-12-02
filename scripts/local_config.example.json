@@ -1,0 +1,14 @@
+{
+  "description": "COPY TO data/local/config.json AND VERIFY EVERY VALUE ON THE LAPTOP",
+  "ssh_user": "experiment",
+  "guest_repo": "/home/experiment/OS_final",
+  "host_only_subnet": "192.168.56.0/24",
+  "host_only_interface": "VirtualBox Host-Only Ethernet Adapter",
+  "guest_interface": "enp0s8",
+  "guest_device": "sda",
+  "k6_version": "k6 v1.0.0",
+  "guests": {
+    "desktop": {"ip": "192.168.56.101", "vm": "Ubuntu-Desktop"},
+    "server": {"ip": "192.168.56.102", "vm": "Ubuntu-Server"}
+  }
+}

@@ -1,0 +1,155 @@
+# Development verification and laptop handback
+
+Verified 2026-12-02. This is software verification, **not experimental evidence
+about Ubuntu Desktop or Ubuntu Server**. No pilot, formal or demonstration trials
+have run on the target laptop, and no frozen capacity/profile has been produced.
+
+Environment: Linux development workspace, CPython 3.12.11, local `.venv` with
+all pinned runtime/analysis packages installed and `pip check` passing. Portable
+k6 **1.0.0** (`41b4984b75`, Go 1.24.2, linux/amd64) and PowerShell **7.4.6** were
+downloaded to `/tmp` for verification; nothing installed globally. Existing
+VirtualBox CLI is 6.1.50, but `/dev/vboxdrv` is absent, so it cannot run the two
+VMs here. Windows, native Windows counters, the laptop hardware and the actual
+Ubuntu guests are unavailable.
+
+## Commands actually executed
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install --disable-pip-version-check --no-cache-dir -r requirements-dev.txt
+.venv/bin/python -m pip check
+MPLCONFIGDIR=/tmp/os-experiment-tools/mpl \
+  K6_BINARY=/tmp/os-experiment-tools/k6-v1.0.0-linux-amd64/k6 \
+  .venv/bin/python -m unittest discover -v
+XDG_CACHE_HOME=/tmp/os-experiment-tools/cache \
+  XDG_CONFIG_HOME=/tmp/os-experiment-tools/config \
+  XDG_DATA_HOME=/tmp/os-experiment-tools/share \
+  /tmp/os-experiment-tools/pwsh/pwsh -NoProfile -File tests/test_powershell.ps1
+python3 -m compileall -q application scripts monitoring analysis tests
+for f in scripts/*.sh monitoring/*.sh; do bash -n "$f"; done
+git diff --check
+.venv/bin/python -m monitoring.collect_metrics \
+  --out data/local/development-linux-collector.jsonl --interface lo \
+  --device unavailable_fixture_device --duration 3
+```
+
+The sandbox initially denied dependency DNS and all socket creation. Authorized
+downloads and local socket tests were rerun with the necessary execution access.
+PowerShell's cache/config/data directories were redirected to `/tmp`, because
+home directories are read-only here. Those environment restrictions are not
+guest performance measurements. The final live suite ran outside the socket
+restriction and passed; it did not send benchmark traffic to a public address.
+
+## Observed results
+
+**28 Python tests passed in 17.698 s, zero skipped, zero failures** in the final
+full suite. This includes:
+
+- Fixed homepage/product/availability/health, deterministic confirmations,
+  invalid JSON/IDs/quantities/types/extra fields/body sizes and method handling.
+- Live Gunicorn with the common configuration and two workers; concurrent
+  independent previews; own-process start/stop, conflict refusal, absent/reused
+  PID protection and remote invocation ownership.
+- k6 open-arrival synthetic loopback sessions, exact four-request successful
+  accounting, public-target rejection, semantic fail-fast behavior and fixed
+  2 s timeout classification. Usage reporting/proxies are disabled for traffic.
+- Shape/duration/integral/half-up rounding, input/cap/address guards, shared lower
+  capacity using two distinct observed passing IDs, and freeze rejection without
+  actual physical hardware or with synthetic pilot fixtures.
+- Linux CPU tick units/duplicate accounting, active seconds, sector byte units,
+  PSI units and excluded CPU full, counter reset/missing data and actual /proc
+  reading. Three live collector CLI samples had advancing monotonic timestamps;
+  the deliberately unavailable device was null with explicit errors.
+- Raw gzip parsing, malformed/truncated records, missing counters, unfinished
+  sessions, drops/offered versus HTTP accounting, sparse percentiles, zero
+  denominators, cohort recovery, incomplete/duplicate pairing, missing guest
+  samples and visibility of failed preflight/bad manifests.
+- Fixture-mode gates, per-trial/window/stage/paired tables, PNG/SVG generation
+  with synthetic watermark, checksum modification detection, and archive/index
+  creation with no-overwrite behavior. Test artifacts stayed in temporary
+  directories and were removed by test cleanup; no result figures were committed.
+
+After final allowlist hardening, `python -m unittest tests.test_profile -v`
+was rerun: all four tests passed in 0.006 s, including rejection of an invalid,
+public or off-subnet second allowlisted address before remote command assembly.
+
+PowerShell 7.4.6 passed parsing of all scripts, identifier guards, a mocked
+VirtualBox configuration parser/extra-NIC rejection, and synthetic host CSV unit/
+writer plus changed-route abort checks. **These mocks do not verify actual
+Windows CIM, NetTCPIP, Storage or VirtualBox behavior.** Python compile, shell
+syntax, dependency consistency and tracked whitespace checks passed.
+
+Issues caught during development and corrected include a test allowlist mistake,
+formal missing-capacity handling, rapid-restart TIME_WAIT probe behavior,
+detached process-handle cleanup, a mock's PowerShell script-scope error, visibility
+of malformed/early-failure manifests, and ownership protection on rejected remote
+directories. These were software defects/test issues, not benchmark outcomes.
+
+The live Linux diagnostic is preserved (ignored) at
+`data/local/development-linux-collector.jsonl`, with an explicit provenance file
+`development-linux-collector-provenance.json`. It is actual development-environment
+counter sampling, not a synthetic counter fixture or an Ubuntu edition result.
+It is outside all formal/pilot/demo directories. No laptop raw data exist yet.
+Sanitized metadata collection was also executed and checked for the actual
+development Python/dependency versions, CPU/memory fields, source hashes and Git
+SHA; its explicitly labeled wrapper is `data/local/development-linux-metadata.json`.
+All local Markdown documentation links were checked and resolved successfully.
+
+## Acceptance account
+
+| Contract area | Implementation and verification | Remaining laptop work |
+|---|---|---|
+| Same app/runtime/server configuration | Locked dependencies, common code/config, unit/live Gunicorn tests | Clone one implementation SHA; verify identical actual Python build/dependencies and semantic smoke on both Ubuntu editions |
+| Local open arrival-rate workload | Tested k6 success/failure/timeout, exact shape/integral/guards in tests | Windows k6 smoke and host-only route/redirect checks on both guests; no 300 s formal run performed here |
+| Linux metrics | Raw /proc collector, units/reset/missing tests, live CLI timing | Correct root virtual disk/NIC; actual systemd/session/kernel/OOM access, PSS permissions, gaps and monitor overhead in both pilots |
+| Windows metrics | Native CIM/process/storage/route code, parser and synthetic writer/abort tests | Native counters, locale behavior, process IDs/CPU normalization, memory/disk guardrails and overhead on this Windows host |
+| Orchestration | Preflight, own processes, invocation safety, clocks, timing, finally, transfer receipt/seal implemented; syntax/unit components verified | Full normal, interrupted, failed-SSH/export, conflicting-port, repeated-ID and safety-stop rehearsal against both actual guests; forced terminal kill cannot guarantee finally |
+| Calibration/freeze | Constant plateau generation, last-40-s tables, repeated-boundary selection, source/hardware checks, frozen shape/gates | Actual CPU/RAM/SSD/backend/install policy, safe caps/VUs, reviewed passing repeats on each guest and common frozen profile; positive real-data freeze not executed |
+| Validation/analysis | Fixtures cover malformed/missing/incomplete/duplicate/zero/drop/recovery/hash behavior; descriptive pairs/graphs/export tested | Review real host/generator limitations and invalid/replacement pairs; validate actual data and choose supported mechanism plots |
+| CI/CD testing | Linux/Windows GitHub Actions software jobs provided; no deployment/publishing step | Workflow has not run on GitHub; no green CI status is claimed |
+| Documentation/export/demo | Exact preparation/clone/install/run/export commands, schemas, protocol and demo guide provided | Rehearse commands on laptop, independently back up/restore raw archive and rehearse actual 3-minute demo |
+
+## Required execution order and limitations
+
+1. Clone the committed implementation from the existing repository, or transfer
+   the exact host commit through the Git bundle in RUNBOOK. Clone/check out
+   the same full SHA on Windows and both guests; record installed versions.
+2. Establish actual physical/virtual hardware and default install choices. Verify
+   direct host-only addresses, SSH keys/known hosts, NAT cables disconnected,
+   the other VM powered off, clocks and native monitoring. Read-only checks do
+   not automatically prove disk provisioning, SSD placement, backend, snapshots,
+   clean reboot/login, thermal stability or unrelated host activity; record those.
+3. Execute smoke, including normal/interrupt/failure/export rehearsals. Resolve
+   any native Windows/VirtualBox incompatibilities in source and retest before
+   proceeding. Software fixes require the same new SHA on all three machines.
+4. Calibrate the same session plateaus on both guests. Set explicit joint safe
+   rate/VU caps from real host headroom, measure monitoring overhead, review all
+   failures and confirm passing boundaries twice. If the host limits traffic or
+   no rate passes, capacity remains unestablished. Do not start formal work.
+5. Freeze shared hardware/software/protocol/profile using preserved reviewed
+   pilots, record profile hash/local tag, then perform the ten sequential formal
+   trials with per-run reboot/observations and alternating pairs. Preserve all
+   failures; changes start a new experiment version with both guests repeated.
+6. Validate, review eligibility and incomplete pairs, analyze/graph real results,
+   export all raw phases, verify backup/restore and return the evidence package.
+   Rehearse the separate offline demo. No presentation has been created.
+
+The runner guides manual VM power operations and relies on operator observations
+for some controls. Bounded kernel OOM logs are attempted without elevation; access
+failure is recorded and is not evidence of no OOM. No reliable temperature sensor,
+physical disk-latency measurement, listener-queue tracing or dashboard is added.
+The app has no durable storage workload. Sparse recovery windows remain
+unresolved rather than changing definitions after formal data. Clock and sampler
+resolution limit fine temporal attribution. Five pairs are descriptive classroom
+evidence; no request-level significance, universal OS capacity, GUI-only cause or
+production extrapolation is supported. A host-limited experiment must say so.
+
+Initial Git HEAD was `eb651fcf54f95c4db1a3b54a646c82344470afa8`, branch `main`,
+remote `origin=https://github.com/droethli/OS_final.git`. The owner subsequently
+authorized committing and pushing the implementation to that existing branch.
+Use `git rev-parse HEAD` for the full implementation commit; the Git history is
+the source of version identity. Original handoff and unrelated presentation/download
+artifacts are preserved locally and ignored; no presentation content was read or
+created. Raw data, venv and generated artifacts are ignored. No history rewrite,
+VM creation or formal experiment was performed. Publication authorization covers
+the source implementation; raw-data publication remains a separate owner action.

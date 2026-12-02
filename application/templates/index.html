@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>{{ product.title }}</title>
+<body><main><h1>{{ product.title }}</h1><p id="product-marker">{{ product.marker }}</p>
+<p>A fictional product launch for an operating systems experiment.</p>
+<ul>{% for feature in product.features %}<li>{{ feature }}</li>{% endfor %}</ul>
+<p>$24.00 USD · Available · Reservation previews are simulated.</p></main></body></html>

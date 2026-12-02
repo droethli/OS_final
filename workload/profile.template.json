@@ -1,0 +1,7 @@
+{
+  "description": "DIMENSIONLESS DESIGN ONLY. Not runnable and not measured data.",
+  "durations_s": [30, 60, 10, 60, 60, 60, 20],
+  "end_rate_factors": [0.05, 0.25, 1.5, 1.5, 0.25, 0.05, 0.05],
+  "rounding": "positive round half up; minimum 1; optional shared safety cap",
+  "duration_s": 300
+}
