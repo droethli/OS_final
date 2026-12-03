@@ -106,7 +106,7 @@ All local Markdown documentation links were checked and resolved successfully.
 | Orchestration | Preflight, own processes, invocation safety, clocks, timing, finally, transfer receipt/seal implemented; syntax/unit components verified | Full normal, interrupted, failed-SSH/export, conflicting-port, repeated-ID and safety-stop rehearsal against both actual guests; forced terminal kill cannot guarantee finally |
 | Calibration/freeze | Constant plateau generation, last-40-s tables, repeated-boundary selection, source/hardware checks, frozen shape/gates | Actual CPU/RAM/SSD/backend/install policy, safe caps/VUs, reviewed passing repeats on each guest and common frozen profile; positive real-data freeze not executed |
 | Validation/analysis | Fixtures cover malformed/missing/incomplete/duplicate/zero/drop/recovery/hash behavior; descriptive pairs/graphs/export tested | Review real host/generator limitations and invalid/replacement pairs; validate actual data and choose supported mechanism plots |
-| CI/CD testing | Linux/Windows GitHub Actions software jobs provided; no deployment/publishing step | Workflow has not run on GitHub; no green CI status is claimed |
+| CI/CD testing | First run exposed a Windows shared-environment dependency conflict; both runners now use explicit isolated venv interpreters; YAML parsing, venv isolation and pinned dependency checks passed locally | Current GitHub Actions run records the native runner outcome; no physical experiment is run by CI |
 | Documentation/export/demo | Exact preparation/clone/install/run/export commands, schemas, protocol and demo guide provided | Rehearse commands on laptop, independently back up/restore raw archive and rehearse actual 3-minute demo |
 
 ## Required execution order and limitations
