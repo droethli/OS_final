@@ -12,6 +12,7 @@ DURATIONS = [30, 60, 10, 60, 60, 60, 20]
 FACTORS = [.05, .25, 1.5, 1.5, .25, .05, .05]
 STAGES = ["baseline", "pre_release", "launch", "peak", "decline", "recovery", "normal"]
 PHASES = {"smoke", "pilot", "formal", "demo"}
+FORMAL_ORDER = ['desktop-server', 'server-desktop', 'desktop-server']
 
 
 def sha(path):
@@ -90,6 +91,8 @@ def validate_profile(p, phase=None):
                 raise ValueError(f"missing freeze {key}")
         if len(f["commit"]) != 40:
             raise ValueError("full frozen commit required")
+        if f['protocol'].get('minimum_pairs') != 3 or f['protocol'].get('order') != FORMAL_ORDER:
+            raise ValueError('formal protocol requires exactly three predeclared alternating pairs')
         expected = [min(cap, max(1, math.floor(p["capacity"] * v + .5))) for v in FACTORS]
         if [s["target"] for s in stages] != expected or p["start_rate"] != expected[0]:
             raise ValueError("rates differ from common reference capacity")

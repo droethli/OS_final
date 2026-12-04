@@ -133,3 +133,14 @@ foreach ($changedFixture in @(
 }
 $script:vmFixture=$baseVMFixture
 Write-Host 'Exact per-OS graphics exception, all other hardware equality, frozen drift and topology guards passed.'
+
+foreach ($configured in @('k6 v1.0.0','k6.exe v1.0.0')) {
+    Assert-K6Version 'k6.exe v1.0.0 (commit/41b4984b75, go1.24.2, windows/amd64)' $configured
+    Assert-K6Version 'k6 v1.0.0 (go1.24.2, linux/amd64)' $configured
+    Assert-K6Version 'k6 v1.0.0' $configured
+}
+foreach ($wrong in @('k6 v1.0.01','k6.exe v1.0.1','k6 v1.0.0-rc1','k6 v1.0.0 malicious','other v1.0.0')) {
+    Expect-Rejection { Assert-K6Version $wrong 'k6 v1.0.0' } 'exact pinned'
+    Expect-Rejection { Assert-K6Version 'k6.exe v1.0.0' $wrong } 'exact pinned'
+}
+Write-Host 'Exact k6 1.0.0 version parsing accepts k6/k6.exe and both existing configuration formats.'

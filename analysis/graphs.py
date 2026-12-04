@@ -30,6 +30,8 @@ def graphs(directory, fixtures=False):
     if not rows:
         raise ValueError('no valid measurements to plot')
     label='SYNTHETIC FIXTURES — NOT RESULTS' if fixtures else ', '.join(meta['phases'])+' measurements'
+    if meta['phases']==['formal']:
+        label += f"; {meta.get('formal_pairs',0)}/3 pairs; descriptive only"
     def save(fig,name):
         fig.suptitle(label)
         fig.tight_layout()

@@ -63,7 +63,7 @@ class LiveTests(unittest.TestCase):
                 metrics=aggregate(directory/'raw.gz',p)
                 self.assertGreaterEqual(metrics['started'],3)
                 self.assertEqual(metrics['failure'],metrics['started'])
-                self.assertEqual(metrics['http_requests'],metrics['started'])
+                self.assertEqual(metrics['http_requests'],metrics['all_sessions']['started'])
                 self.assertEqual(metrics['failure_reasons']['semantic'],metrics['started'])
                 self.assertEqual(metrics['success'],0)
                 self.assertIsNone(metrics['p95_ms'])
@@ -136,7 +136,7 @@ class LiveTests(unittest.TestCase):
                         self.assertEqual(metrics['started'],metrics['success'])
                         self.assertEqual(metrics['unfinished'],0)
                         self.assertEqual(metrics['failure'],0)
-                        self.assertEqual(metrics['http_requests'],metrics['success']*4)
+                        self.assertEqual(metrics['http_requests'],metrics['all_sessions']['success']*4)
                         # Even test mode cannot turn a public address into an allowed target.
                         env['GUEST_IP']='8.8.8.8';env['ALLOWED_IPS']='8.8.8.8'
                         rejected=subprocess.run([k6,'inspect','workload/product_launch.js'],cwd=ROOT,env=env,

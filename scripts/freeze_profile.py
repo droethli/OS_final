@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 from analysis.metrics import aggregate
 from analysis.validate import validate_run
-from scripts.common import (DURATIONS, FACTORS, STAGES, git_state, identifier, sha,
+from scripts.common import (DURATIONS, FACTORS, FORMAL_ORDER, STAGES, git_state, identifier, sha,
                             source_hashes, validate_profile, write_json)
 from scripts.hardware import freeze_hardware
 
@@ -60,7 +60,7 @@ def freeze(root, reviews, experiment, vus, max_rate, max_vus):
         rate = p['start_rate']
         if p['duration_s'] != 60 or any(s['target'] != rate for s in p['stages']):
             raise ValueError('pilot must be a constant 60 s plateau')
-        if m.get('commit') and (m['commit'] != state['commit'] or m.get('source_hashes') != source_hashes()):
+        if acceptable and (m.get('commit') != state['commit'] or m.get('source_hashes') != source_hashes()):
             raise ValueError('pilot source differs; repilot both with final source')
         assessment = dict(run_id=m['run_id'], os=m['os'], rate=rate, sustainable=acceptable,
                           metrics=metrics, review=review, validation=report)
@@ -81,11 +81,17 @@ def freeze(root, reviews, experiment, vus, max_rate, max_vus):
     if set(snapshots) != {'desktop','server'}:
         raise ValueError('reviewed sustainable real measurements required on both guests')
     capacity,highest=confirmed_capacity(passing)
+    return assemble_profile(snapshots,reviews['storage_and_backend_review'],experiment,vus,max_rate,max_vus,
+                            state,evidence,capacity,highest)
+
+
+def assemble_profile(snapshots,manual_review,experiment,vus,max_rate,max_vus,state,evidence,capacity,highest):
+    """Pure assembly after real-pilot gates; also exercises freeze shape in synthetic tests."""
     d, s = snapshots['desktop'], snapshots['server']
     shared_keys = ('python','python_implementation','python_build','python_compiler','dependencies')
     if any(d['guest'][k] != s['guest'][k] for k in shared_keys) or d['host'] != s['host']:
         raise ValueError('pilot Python runtime/build/dependencies, host or virtual hardware differ; resolve the discrepancy and repilot both')
-    hardware=freeze_hardware(snapshots,reviews['storage_and_backend_review'])
+    hardware=freeze_hardware(snapshots,manual_review)
     monitors=monitoring_maps(snapshots)
     targets={os:m['target'] for os,m in snapshots.items()}
     if any(t.get('ip_assignment') not in ('static','reserved') for t in targets.values()):
@@ -106,8 +112,8 @@ def freeze(root, reviews, experiment, vus, max_rate, max_vus):
                          software=dict(guests={os:m['guest'] for os,m in snapshots.items()}),
                          pilot_evidence=evidence,
                          protocol=dict(stabilize_s=120,warmup_s=20,warmup_wait_s=30,idle_s=30,tail_s=15,
-                                       monitor_s=1,pss_every_s=5,cooldown_s=60,minimum_pairs=5,
-                                       order=['desktop-server','server-desktop','desktop-server','server-desktop','desktop-server'],
+                                       monitor_s=1,pss_every_s=5,cooldown_s=60,minimum_pairs=3,
+                                       order=FORMAL_ORDER,
                                        success_min=.99,drop_max=.005,p95_max_ms=500,recovery_bin_s=10,
                                        recovery_streak=3,recovery_min_successes=20,p95_min_n=20,p99_min_n=100,
                                        schedule_tolerance='max(2,1% planned)',extra_trials='No optional stopping; predeclare replacement pairs with reasons.')))

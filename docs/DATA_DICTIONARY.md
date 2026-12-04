@@ -1,5 +1,32 @@
 # Data contracts (schema version 1)
 
+Final protocol revision (2026-12-04): three pairs/six formal runs, order D/S,
+S/D, D/S; `freeze.protocol.minimum_pairs=3`. Event duration remains 300 s.
+Formal observation `pair_index` is 1–3. Descriptive outputs and figure labels
+report the actual pair count with the very limited strength of n=3.
+
+Boundary accounting: top-level `started/completed/success/failure/dropped` and
+latencies describe the requested **event arrival cohorts** (or selected interval).
+`all_sessions` contains global counts, offered/unfinished and successful/failed
+latency sample counts, including post-event arrivals, for reconciliation against
+all raw/summary/HTTP points. `late_arrivals` retains post-event counts, offered,
+unfinished and first/last actual start timestamps in seconds relative to scenario
+epoch. No cohort is clamped or discarded. Valid cohort labels are multiples of
+10 within the finite event + 15 s drain budget. Late arrivals keep their own
+`late_windows`, exported as `late-arrival-windows.csv`. Completions of pre-end
+arrivals still contribute to their original event cohort and actual completion
+throughput during drain; late-arrival completion throughput stays separate.
+Dropped cohorts use actual emission time with the existing approximate attribution
+limitation; post-event drops do not enter event success/recovery denominators.
+
+External validation and `analysis-metadata.json` record `analysis_provenance`
+(current analyzer commit, clean state and source hashes). Derived trial rows
+retain `measurement_commit`, and metadata retains `measurement_commits`. These
+never overwrite original measurement manifests, raw points, validation or seals.
+Synthetic formal-protocol fixtures require explicit `--fixtures` and remain
+outside every real `formal` directory; default real-data tools reject them, and
+freezing always rejects synthetic pilots. Test figures are marked synthetic.
+
 All JSON uses UTF-8 (readers tolerate BOM), finite numbers, UTC ISO8601, and
 `null` for unavailable values. CSV uses an empty cell for NA. Counters containing
 a genuine observed zero may be zero. JSONL is one complete object per line;

@@ -1,5 +1,11 @@
 # Windows host and independent Ubuntu VM runbook
 
+**Final execution pass:** the owner reports smoke/preliminary pilots complete and
+authorizes **three formal pairs / six runs**. Follow [FINAL_RUNS](FINAL_RUNS.md)
+for the shortest targeted 80/s confirmation, offline old-pilot reanalysis, freeze,
+all six formal invocations and timestamped outputs. The general setup and initial
+calibration examples below remain reference; do not restart the lower ladder.
+
 Current owner-reported environment, 2026-12-04: Windows alias **Ethernet 3**,
 VirtualBox adapter description **VirtualBox Host-Only Ethernet Adapter**, host
 `192.168.56.1/24`, Server `192.168.56.102`, and Desktop **static
@@ -39,8 +45,9 @@ using the read-only `showvminfo` commands. Do not modify unrelated VMs. Prefligh
 continues to block these conditions until corrected; no scripts rewrite VM,
 Windows security or guest kernel settings. NAT remains available during prep.
 
-No automated laptop smoke or actual pilot result is claimed here. The next
-objective is a successful preserved smoke run on each guest, sequentially.
+The owner now reports automated smoke success and preliminary pilot counters on
+both guests. Codex has not independently inspected the full raw files. The next
+objective is final-source targeted confirmation and profile freeze, sequentially.
 The owner reported a Desktop smoke preflight failure on controller equality.
 Preserve that directory and every other failed attempt unchanged. The new
 exception does not retroactively validate them. Its performance impact is unknown
@@ -261,7 +268,12 @@ retry; keep failed attempts. Clock uncertainty/drift must stay <=1 s. Unknown or
 mismatched VM hardware, OS/runtime, code, target, disk, adapter or other-VM state
 stops preflight. The script never switches to `.103`, a third NIC or a public URL.
 
-## 5. Pilot calibration and common profile freeze
+## 5. Pilot calibration and common profile freeze (initial protocol reference)
+
+For the current time-constrained final pass, use the four targeted 80/s
+confirmations in [FINAL_RUNS](FINAL_RUNS.md), retaining the two-repeat rule and
+all source-integrity/quality gates. Do not repeat the earlier low-rate ladder
+unless the candidate fails and a lower boundary must be confirmed.
 
 Only after both automated smokes pass, choose finite rate/VU caps from real host
 headroom. Example values below are **not established safe limits**; substitute
@@ -328,7 +340,7 @@ guests again if any exist.
 
 Reboot each guest per trial, log in idle, confirm no pending updates/reboot, AC,
 unchanged backend/power policy and stable host. Other VM must be fully off.
-Predeclare p01 D/S, p02 S/D, p03 D/S, p04 S/D, p05 D/S. Cool host >=60 s between
+Predeclare p01 D/S, p02 S/D, p03 D/S (six trials). Cool host >=60 s between
 VMs. Write a fresh observation from actual checks before each trial:
 
 ```powershell
@@ -349,8 +361,6 @@ command pattern with new run IDs and the predeclared sequence:
 | p01 / 1 | desktop `.101`, `launch01_p01_d` | server `.102`, `launch01_p01_s` |
 | p02 / 2 | server `.102`, `launch01_p02_s` | desktop `.101`, `launch01_p02_d` |
 | p03 / 3 | desktop `.101`, `launch01_p03_d` | server `.102`, `launch01_p03_s` |
-| p04 / 4 | server `.102`, `launch01_p04_s` | desktop `.101`, `launch01_p04_d` |
-| p05 / 5 | desktop `.101`, `launch01_p05_d` | server `.102`, `launch01_p05_s` |
 
 Protocol stays 120 s stabilization, 20 s common low-rate warm-up, 30 s wait,
 30 s idle baseline, 300 s event, 15 s drain budget and 15 s tail. Collectors record
@@ -364,11 +374,13 @@ record an amendment, and never overwrite a sealed trial.
 ## 7. Validation, graphs, lossless export and backup
 
 ```powershell
-.venv/Scripts/python.exe -m analysis.validate data/raw/formal/launch01 --out results/generated/launch01-validation.json
-.venv/Scripts/python.exe -m analysis.analyze data/raw/formal/launch01 --out results/generated/launch01-analysis
-.venv/Scripts/python.exe -m analysis.graphs results/generated/launch01-analysis
-.venv/Scripts/python.exe -m scripts.export_data data/raw --out data/exports/launch01-all-phases.tar.gz
-Get-FileHash data/exports/launch01-all-phases.tar.gz -Algorithm SHA256
+$ReportStamp=Get-Date -Format 'yyyyMMdd_HHmmss_fff'
+$Analysis="results/generated/launch01-analysis_$ReportStamp"
+.venv/Scripts/python.exe -m analysis.validate data/raw/formal/launch01 --out "results/generated/launch01-validation_$ReportStamp.json"
+.venv/Scripts/python.exe -m analysis.analyze data/raw/formal/launch01 --out $Analysis
+.venv/Scripts/python.exe -m analysis.graphs $Analysis
+.venv/Scripts/python.exe -m scripts.export_data data/raw --out "data/exports/all-phases_$ReportStamp.tar.gz"
+Get-FileHash "data/exports/all-phases_$ReportStamp.tar.gz" -Algorithm SHA256
 ```
 
 Use fresh derived/output names, retain all phases and failures, and read

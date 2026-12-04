@@ -50,7 +50,15 @@ release/runtime, code, virtual hardware, host alias/description, route and devic
 it reports discrepancies and stops. Gunicorn starts, waits for health and stops
 automatically. Follow [the exact current runbook](docs/RUNBOOK.md).
 
-**Development implementation; no Ubuntu edition results exist. Formal trials are
+Final protocol revision: **three formal pairs / six runs**, D/S, S/D, D/S;
+each event remains 300 seconds. Smoke and preliminary 80/s pilot success are
+owner-reported, not independently checked raw evidence here. The shortest current
+path is two targeted 80/s confirmations per OS, then one shared capped profile.
+Use [the final copy-and-paste execution guide](docs/FINAL_RUNS.md) for reanalysis,
+confirmation, freezing, all six formal runs and unique output paths. Three paired
+observations support descriptive comparisons with very limited statistical strength.
+
+**Development implementation; no formal Ubuntu edition comparison exists. Formal trials are
 blocked until actual laptop hardware, reviewed pilots on both guests and a shared
 frozen profile are established.** Experiment scripts do not publish artifacts.
 
@@ -82,7 +90,7 @@ Use the commit from the Windows host checkout for `<SHARED_FULL_COMMIT_SHA>`.
 Setup installs dependencies; it does not start the app or run experiments.
 Start with [VirtualBox and offline setup](docs/VIRTUALBOX_SETUP.md), then follow
 the [copy-and-paste runbook](docs/RUNBOOK.md). The runbook includes matching-commit
-cloning without publishing, installation, smoke, pilot, freeze, ten formal trials,
+cloning without publishing, installation, smoke, pilot, freeze, six formal trials,
 validation, graphs and lossless export. Installations require network access only
 during preparation. Measured runs use host-only networking with NAT disconnected.
 

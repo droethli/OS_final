@@ -10,8 +10,9 @@ rates from the frozen common profile. Keep raw demo measurements separate.
 pwsh -NoProfile -File scripts/run_benchmark.ps1 -Mode demo -GuestIP 192.168.56.101 -OSLabel desktop -RunId demo_d01 -PairId illustration -ExperimentId classdemo01 -ProfilePath data/local/demo30.json -ConfigPath data/local/config.json -OutputDirectory data/raw
 # Then run sequentially against Server using same profile:
 pwsh -NoProfile -File scripts/run_benchmark.ps1 -Mode demo -GuestIP 192.168.56.102 -OSLabel server -RunId demo_s01 -PairId illustration -ExperimentId classdemo01 -ProfilePath data/local/demo30.json -ConfigPath data/local/config.json -OutputDirectory data/raw
-.venv/Scripts/python.exe -m analysis.analyze data/raw/demo/classdemo01 --out results/generated/classdemo01
-.venv/Scripts/python.exe -m analysis.graphs results/generated/classdemo01
+$DemoAnalysis="results/generated/classdemo01_$(Get-Date -Format yyyyMMdd_HHmmss_fff)"
+.venv/Scripts/python.exe -m analysis.analyze data/raw/demo/classdemo01 --out $DemoAnalysis
+.venv/Scripts/python.exe -m analysis.graphs $DemoAnalysis
 ```
 
 The compressed stages are 3,6,1,6,6,6,2 s = 30 s, same rounded rates and four-step

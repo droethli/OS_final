@@ -16,3 +16,11 @@ Graphics exception follow-up (2026-12-04):
 - [x] Document the confound and update setup commands; preserve failed smoke attempts.
 - [x] Run applicable Python/PowerShell tests locally.
 - [x] Verify Linux/Windows CI, commit and push the test record (see VERIFICATION.md and Actions).
+
+Final reliability pass (2026-12-04, owner-authorized three-pair protocol):
+
+- [x] Correct late-cohort accounting and exact Windows/Linux k6 version parsing.
+- [x] Apply three-pair order to freeze, observations, validation, analysis and figures.
+- [x] Exercise the complete synthetic pipeline and preserve raw/reanalysis provenance.
+- [x] Document four targeted 80/s confirmations, unique paths and all six formal commands.
+- [ ] Run Python/PowerShell tests, verify CI, commit and push.

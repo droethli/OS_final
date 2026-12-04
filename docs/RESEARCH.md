@@ -1,7 +1,7 @@
 # Does a server actually need a server operating system?
 ## Phase 2 — Research and interpretation guide
 
-Scope: Ubuntu Desktop versus Ubuntu Server 26.04.1 LTS, standard updated installations, identical VirtualBox hardware except the explicitly authorized graphics controllers, identical application, one simulated product-release traffic event, one Windows laptop. The presentation is ten minutes, ending in a local demonstration. No benchmark results exist yet. This is a research synthesis and experimental design, not evidence that either OS wins.
+Scope: Ubuntu Desktop versus Ubuntu Server 26.04.1 LTS, standard updated installations, identical VirtualBox hardware except the explicitly authorized graphics controllers, identical application, one simulated product-release traffic event, one Windows laptop. The presentation is ten minutes, ending in a local demonstration. No formal benchmark results exist yet. This is a research synthesis and experimental design, not evidence that either OS wins.
 
 Revision 2026-12-04: the owner authorized 26.04.1 LTS / CPython 3.14.4 for both
 installed guests. Hypotheses H1–H6 and experimental controls remain unchanged.
@@ -9,7 +9,14 @@ References to 24.04 desktop selection and GA/HWE defaults below are historical
 background from the original research, not verified statements about 26.04.1.
 Record actual 26.04.1 kernels, desktop/session/packages and services; do not infer
 an edition-specific scheduler or performance outcome from those older notes.
-No pilot or formal findings have been supplied.
+The owner has now reported successful smoke tests and preliminary pilot counters
+on both guests, including 80/s. Full raw pilot artifacts have not been supplied
+here, so their latency/coverage/eligibility remain to be checked offline. No
+formal findings exist. The owner authorized **three formal pairs (six runs)**
+on 2026-12-04, ordered D/S, S/D, D/S. This replaces the original five-pair plan
+under a time constraint. Three paired observations have very limited statistical
+strength; report individual differences and descriptive summaries, without strong
+significance or equivalence claims. Hypotheses and the 300-second event remain.
 
 Graphics revision, also authorized 2026-12-04: Desktop requires **VBoxSVGA** and
 Server **VMSVGA** for stable operation, according to the owner. Both retain
@@ -110,7 +117,7 @@ VirtualBox NAT is for preparation; host-only networking carries the experiment a
 
 A shared physical laptop cannot perfectly isolate the generator and guest. Check for host CPU/RAM saturation, generator resource limits, disk pressure, and clock alignment. A high host CPU reading may make results ambiguous even if guest PSI is low. Preserve failures, classify invalid runs with evidence, and repeat paired runs rather than discard unfavorable outcomes. If the generator prevents reaching guest saturation, report that limit rather than invent an OS capacity. [R11, R13, R14]
 
-Use at least five formal paired trials, alternating order; reboot each guest, reset app state, stabilize, warm up identically, then collect baseline and the same event. Fix the profile, sample interval, software lock, hardware and outcome definitions before the formal runs. Pilot and demo data are separate. Report per-trial observations, median and range or IQR, and paired effects. A time series has autocorrelation; thousands of individual requests do not constitute thousands of independent experimental replications. Don't average p95s across windows to obtain an event-wide p95: calculate from underlying samples, then summarize per-trial percentiles. Small differences within run variability are inconclusive, not proof of equality. Kalibera and Jones's abstract emphasizes uncertainty and repetition across levels of systems evaluation; this limited student experiment does not implement their full statistical methodology. [R14]
+Use the three owner-authorized formal paired trials (D/S, S/D, D/S); reboot each guest, reset app state, stabilize, warm up identically, then collect baseline and the same event. Fix the profile, sample interval, software lock, hardware and outcome definitions before the formal runs. Pilot and demo data are separate. Report per-trial observations, median and range or IQR, and paired effects. A time series has autocorrelation; thousands of individual requests do not constitute thousands of independent experimental replications. Don't average p95s across windows to obtain an event-wide p95: calculate from underlying samples, then summarize per-trial percentiles. Small differences within run variability are inconclusive, not proof of equality. Kalibera and Jones's abstract emphasizes uncertainty and repetition across levels of systems evaluation; this limited student experiment does not implement their full statistical methodology. [R14]
 
 ### 10. What the results can and cannot mean
 

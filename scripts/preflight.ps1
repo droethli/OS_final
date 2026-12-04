@@ -18,6 +18,13 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     return ($output -join "`n")
 }
 
+function Assert-K6Version([string]$Observed,[string]$Configured) {
+    foreach ($entry in @($Configured,$Observed)) {
+        if ($entry.Trim() -notmatch '^k6(?:\.exe)? v(?<version>[0-9]+\.[0-9]+\.[0-9]+)(?: \([^\r\n()]*\))?$' -or
+            $matches.version -cne '1.0.0') { throw 'k6 requires exact pinned v1.0.0 (k6 or k6.exe name); observed/configured version mismatch' }
+    }
+}
+
 function Get-GuestSettings($Config, [string]$OSLabel) {
     if ($Config['schema_version'] -ne 2) { throw 'Configuration schema 2 required. Move ssh_user, guest_repo, guest_interface and guest_device into each guests.desktop/server record; see local_config.example.json.' }
     foreach ($field in @('host_only_subnet','host_only_ip','host_only_interface','host_only_adapter_description','k6_version')) {
@@ -212,7 +219,7 @@ function Invoke-Preflight($Config, [string]$IP, [string]$OSLabel, [string]$Mode,
     $vms=@{};$vms[$OSLabel]=$active.hardware;$vms[$otherOS]=$other.hardware
     Assert-VMHardwarePair $vms
     $k6 = Invoke-Checked k6 @('version')
-    if (-not $k6.StartsWith($Config.k6_version)) { throw 'k6 differs from configured pinned version' }
+    Assert-K6Version $k6 $Config.k6_version
     $guest = (Invoke-Guest $Config $IP '.venv/bin/python -m scripts.guest_metadata') | ConvertFrom-Json -AsHashtable
     Assert-GuestCompatibility $guest $selected $OSLabel
     if ($selected['ip_assignment'] -notin @('static','reserved')) { Write-Warning "$OSLabel IP assignment is unverified; confirm static addressing or a reservation before profile freeze/formal testing" }

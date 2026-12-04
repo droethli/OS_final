@@ -1,7 +1,7 @@
 import copy
 import math
 import unittest
-from scripts.common import DURATIONS,FACTORS,STAGES,identifier,planned,target,validate_profile
+from scripts.common import DURATIONS,FACTORS,FORMAL_ORDER,STAGES,identifier,planned,target,validate_profile
 from scripts.make_profile import make
 from scripts.freeze_profile import confirmed_capacity
 
@@ -21,6 +21,7 @@ class ProfileTests(unittest.TestCase):
                      stages=[dict(name=n,duration_s=t,target=r) for n,t,r in zip(STAGES,DURATIONS,rates)],
                      freeze={k:('a'*40 if k=='commit' else {'test':True}) for k in
                              ('commit','source_hashes','hardware','software','pilot_evidence','protocol')})
+            p['freeze']['protocol'] = dict(minimum_pairs=3,order=FORMAL_ORDER)
             validate_profile(p)
             previous=rates[0];area=0
             for t,r in zip(DURATIONS,rates):area+=(previous+r)*t/2;previous=r
@@ -28,6 +29,8 @@ class ProfileTests(unittest.TestCase):
             self.assertAlmostEqual(sum(planned(p,t,t+10) for t in range(0,300,10)),area)
             broken=copy.deepcopy(p);broken['stages'][0]['duration_s']=29
             with self.assertRaises(ValueError):validate_profile(broken)
+            broken=copy.deepcopy(p);broken['freeze']['protocol']['minimum_pairs']=5
+            with self.assertRaisesRegex(ValueError,'three'):validate_profile(broken)
 
     def test_unsafe_profiles_and_identifiers(self):
         for rate,vus,cap,vu_cap in [(0,2,10,5),(11,2,10,5),(1,6,10,5),(1,0,10,5),(True,2,10,5)]:

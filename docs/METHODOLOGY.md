@@ -19,6 +19,22 @@ assumed zero. The design cannot isolate an OS-edition effect from a controller
 effect. Analysis records the exception and repeats this limitation; no third arm
 or graphics-specific workload is added.
 
+Final revision authorized 2026-12-04: **three formal pairs, six runs, D/S, S/D,
+D/S**. Owner-reported smoke/preliminary pilot success informs a targeted 80/s
+confirmation, not a maximum-capacity claim. Full raw files were not supplied to
+Codex. Reanalyze them externally while retaining the original measurement SHA;
+two current-source passing 80/s repeats per OS are the minimum under the retained
+freeze gate. No lower-rate ladder restart is needed if 80/s passes. A common
+80/s cap keeps the formal peak inside the newly confirmed range (C=80 if all pass).
+
+The parser retains actual boundary/late cohorts and reports post-event arrivals
+separately. Primary outcomes use starts before event termination, with outcomes
+through drain. Global `all_sessions` counters reconcile every raw/summary session;
+`late_arrivals` and `late-arrival-windows.csv` retain the post-event work. A late
+session is neither discarded nor moved into an earlier cohort. Dropped iterations
+stay separate and use their original emission timestamps; post-event drops are
+reported separately. Only valid bounded event/drain cohorts are accepted.
+
 Hardware is established by actual host CIM output, common read-only VirtualBox
 settings, guest inventory and an operator review of ISO/installer, disk/controller,
 SSD location, snapshot/Guest Additions and virtualization backend policy. Check
@@ -81,7 +97,7 @@ at ~1 s, PSS every fifth sample. Observe lag/gaps and pilot monitor overhead.
 Shutdown cleanly and cool host at least 60 s before the next guest. Both VM NAT
 cables remain disconnected. No browser requests during measurement.
 
-Predeclare five pairs: p01 D/S, p02 S/D, p03 D/S, p04 S/D, p05 D/S. Ten valid trials
+Predeclare three pairs: p01 D/S, p02 S/D, p03 D/S. Six valid trials
 are the pragmatic minimum, not a power guarantee. No optional stopping after a
 favorable result. Use replacement pair IDs tied to the original pair index and
 document cause before rerunning both. Additional trials require a predeclared
@@ -118,7 +134,7 @@ Guest sampling gaps limit mechanism plots, not automatically customer outcomes.
 Never discard poor but valid results. Validate hashes and accounting, keep invalid
 rows and reasons, and report incomplete pairs rather than pairing unrelated runs.
 Use Server minus Desktop paired effects, per-trial percentiles, individual points
-and median/range/IQR; avoid significance/equivalence claims from five pairs.
+and median/range/IQR; avoid significance/equivalence claims from three pairs; their statistical strength is very limited.
 
 Pilot/freeze decision record location: `data/local/pilot-reviews.json` and frozen
 `data/local/<experiment>-frozen.json`, then copied verbatim into each formal run.

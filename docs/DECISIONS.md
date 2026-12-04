@@ -24,7 +24,7 @@ Experiment execution remains with the owner. Each decision applies to both editi
 | Separate invocation ID for remote directory ownership | If a reused guest run directory rejects preparation, host cleanup cannot stop its existing collector/app or alter artifacts. |
 | Explicit whole virtual block device in local configuration | Automatic root-device discovery supports simple partitions; device mapper requires manual whole-device selection. Never sum both mapper/partition and parent counters. Diskstats sectors are always 512 bytes. |
 | SHA256 inventory after validation/logs close; subsequent validation writes externally | Preserves immutable bytes. Aborted runs also sealed. Editing a sealed manifest requires a separate amendment/review file and retained original. |
-| Deterministic percentile interpolation, p95 min 20, p99 min 100; descriptive paired differences | Per-trial samples, then trial medians/ranges/IQR. No p-values or request-level independence assumptions at n=5. Recovery stays fixed at 10 s windows; insufficient n remains insufficient. |
+| Deterministic percentile interpolation, p95 min 20, p99 min 100; descriptive paired differences | Per-trial samples, then trial medians/ranges/IQR. No p-values or request-level independence assumptions at n=3 (owner revised the original n=5 plan). Recovery stays fixed at 10 s windows; insufficient n remains insufficient. |
 | Guest monitor gaps limit mechanisms without automatically excluding customer outcomes | Cleanup/export-only failures may retain complete client outcomes. Aborted client sessions remain incomplete. Corrupt client files or unknown host limits block comparisons. |
 | Manual VM power operations, reboot/login, security/backend, storage policy and thermal observations | Avoid changing host state. Per-run observation records supplement read-only automated checks. Other VM state and common VM settings are checked automatically. |
 
@@ -118,3 +118,59 @@ Application, workload, hypotheses, protocol/collectors, thresholds and scope are
 unchanged. Existing local data and the owner's failed smoke directories were
 not modified. Testing and the review of remaining controls are recorded in
 VERIFICATION.md; future actual VM execution remains the owner's task.
+
+## 2026-12-04: final boundary/version corrections and three-pair protocol
+
+The owner reports completed smoke and preliminary pilots at
+`7c26e52cfb068df97248344188938bc3aed3fce0`. Two reported runs contained one
+post-event start (cohort 60 / stage drain) that completed successfully but was
+rejected by the old parser: `server-pilot_s20_20261204104802` (1,200 total
+successes) and `desktop-pilot_d80_20261204110058` (4,800 total successes).
+Server's reported 80/s run had 4,799 successes with in-event cohorts. These are
+**owner-reported counters, not independently reanalyzed raw data** here. At 80/s,
+reported host peaks were 43%/41% CPU, k6 peaks 5.08%/3.47%, host minimum available
+RAM 4,147.31/5,107.46 MiB (Desktop/Server), no monitor errors or safety aborts.
+They motivate targeted confirmation; they establish neither p95 eligibility nor
+absolute maximum capacity. Full raw files are not present in this checkout.
+
+The generator already records actual start cohorts correctly, including drain
+starts. Leave the customer workload and instrumentation unchanged. Correct the
+parser to retain bounded post-event starts/drop emissions without clamping.
+Top-level event-cohort outcomes exclude them, `all_sessions` reconciles all raw
+and summary counters/latency samples/HTTP requests, and separate late counts and
+windows preserve their outcomes/timing. Pre-end arrivals completed during drain
+remain event arrivals. Peak/recovery and internal stage boundaries retain their
+definitions. Missing, malformed, noninteger, negative, out-of-budget and
+incomplete data still fail. External reports retain separate measurement and
+analysis provenance; sealed raw metadata/validation are never rewritten.
+
+Parse both exact `k6 v1.0.0` and `k6.exe v1.0.0` spellings with optional normal
+build text, rather than prefix matching. Both existing config formats remain
+compatible; other versions/prefix tricks/prereleases are rejected. Preserve the
+raw observed tool string in experimental metadata.
+
+The owner explicitly reduced formal collection to **three pairs / six trials**,
+D/S, S/D, D/S. Keep the 300-second event, hypotheses, graphics exception and every
+other control. Freeze, profile validation, observations, dataset validation,
+paired analysis and figure labels agree on three pairs. Individual differences,
+median/range/IQR remain descriptive; reduced n=3 has very limited strength and
+cannot support strong significance or equivalence claims.
+
+Retain the two-passing-repeat and current-source gates: four fresh 80/s plateaus
+(two per OS) at the final shared commit, with VUs taken from actual earlier 80/s
+profiles. Do not restart 5–40. Historical reanalysis informs the candidate but
+cannot relabel old SHA measurements as current-source freeze evidence. Rejected
+historical attempts can remain indexed evidence; only passing current-source
+pilots establish the freeze. Use a shared max_rate=80 so a C=80 reference yields
+a jointly capped 80/s peak rather than an unconfirmed 120/s. If 80/s fails the
+retained latency/host/coverage criteria, confirm a lower shared candidate.
+
+Reliability review also confirmed that the runner could exit successfully after
+post-collection validation failed. It now preserves the completed measurement
+status/artifacts and returns exit code 2 for invalid/unsealed final validation,
+so the manual helper stops. Source/commit, clocks, hardware/network isolation,
+monitor cadence, ownership, raw seals, no-overwrite and reviewer requirements
+remain. Explicit synthetic formal-protocol testing is permitted only with
+`--fixtures` outside real formal paths; real/default validation and freezing
+reject synthetic inputs. This permits exercising six-run logic without presenting
+fixtures as formal measurements. No VM experiment or presentation is created.

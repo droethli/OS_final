@@ -140,7 +140,8 @@ failure is recorded and is not evidence of no OOM. No reliable temperature senso
 physical disk-latency measurement, listener-queue tracing or dashboard is added.
 The app has no durable storage workload. Sparse recovery windows remain
 unresolved rather than changing definitions after formal data. Clock and sampler
-resolution limit fine temporal attribution. Five pairs are descriptive classroom
+resolution limit fine temporal attribution. The original five-pair plan (now
+superseded by the three-pair revision below) was descriptive classroom
 evidence; no request-level significance, universal OS capacity, GUI-only cause or
 production extrapolation is supported. A host-limited experiment must say so.
 
@@ -332,3 +333,85 @@ unresolved software-test failure was observed. The subsequent documentation-only
 commit records this outcome; its own run is available from the Actions history.
 The implementation and test record were committed and pushed normally to the
 existing `main`; no raw artifacts were committed or history rewritten.
+
+## 2026-12-04 final pass: boundary accounting, Windows version and three pairs
+
+The owner reports successful smoke/preliminary pilots at 7c26e52. No raw pilot
+directory is present in this checkout; the affected IDs/counts and reported 80/s
+host headroom are owner-supplied observations, recorded as such in DECISIONS.
+No independent claim is made that old p95/coverage/eligibility have passed.
+
+Corrected analysis accepts finite event/drain cohorts, retains actual boundary
+starts, reconciles every raw/summary counter with `all_sessions`, and reports
+post-event starts/drop emissions in `late_arrivals` and separate windows. It does
+not rewrite points, clamp arrivals or mix late sessions into event-cohort success,
+latency or recovery. The generator/customer code remains unchanged. Old sealed
+pilots can be reanalyzed into new external reports with separate analyzer SHA/
+hashes and original measurement SHA. Original `validation.json` stays unchanged.
+Passing freeze evidence must still match the current clean source and repeat
+the selected boundary twice per OS; historical successes cannot bypass that gate.
+
+Exact k6 parsing accepts both executable-name spellings and both existing config
+formats while rejecting wrong versions/prereleases/prefix lookalikes. The runner
+now returns exit 2 if final validation fails, retaining measurement status/raw
+artifacts. The three-pair protocol agrees across profile validation, freeze,
+observations, dataset checks, individual paired effects, summaries and plots.
+Three pairs have very limited strength; no strong significance claim is made.
+
+Review covered target/route/version/hardware/source preflight; Linux collector
+units/missing/reset/PSS/lifecycle; Windows sampler units, route/memory/disk guards,
+PID identity and finite duration; raw point parsing, all/late/event accounting,
+stage transitions/drain/drop/recovery; pilot reviews/repeats/source/freeze shape;
+formal observation/order checks; pair completeness; analysis/graph labels;
+unique IDs and exclusive outputs. Existing controls remain, including the exact
+graphics exception, NAT off/no extra NICs/one VM, unprivileged owned Gunicorn,
+identical code/workload/runtime, clocks, source hashes and verified immutable
+export. No further confirmed blocking runtime defect was found in that review.
+Native Windows/VirtualBox/SSH behavior still requires execution on the laptop.
+
+Actual commands run:
+
+```bash
+MPLCONFIGDIR=/tmp/os-final-pass-mpl \
+  K6_BINARY=/tmp/os-graphics-tools/k6-v1.0.0-linux-amd64/k6 \
+  /tmp/os-graphics-tools/venv314/bin/python -m unittest discover -v
+XDG_CACHE_HOME=/tmp/os-graphics-tools/cache \
+  XDG_CONFIG_HOME=/tmp/os-graphics-tools/config \
+  XDG_DATA_HOME=/tmp/os-graphics-tools/share \
+  /tmp/os-graphics-tools/pwsh/pwsh -NoProfile -File tests/test_powershell.ps1
+/tmp/os-graphics-tools/venv314/bin/python -m pip check
+/tmp/os-graphics-tools/venv314/bin/python -m compileall -q scripts analysis tests
+git diff --check
+```
+
+Observed full final suite: **43 tests passed on CPython 3.14.4 in 18.594 s,
+zero skips/failures**. An earlier full pass before the freeze-assembly extraction
+also passed 43 tests in 18.825 s. Focused regression checks passed 19 tests in
+7.289 s. PowerShell 7.4.6 parser/guard tests passed, including exact k6 spellings
+and negative version cases. All six PowerShell blocks in FINAL_RUNS were parsed
+without executing any command. Dependency/compilation/whitespace checks passed.
+
+New synthetic tests reproduce the 1,200/4,800 boundary shapes and 4,799 in-event
+shape; verify unchanged seals; cover formal stage edges, exact/end-adjacent starts,
+pre-end completion during drain, event/late drops and sparse recovery; and exercise
+the production freeze assembly (software/hardware/monitor/target/protocol checks)
+followed by six explicitly synthetic formal-shaped runs through validation,
+paired analysis, PNG/SVG generation and checksummed export. Such fixtures require
+explicit fixture mode outside real formal directories; default real-data tools
+and real formal paths reject them. Freeze's actual-pilot/synthetic rejection gates
+remain tested. Positive freezing of actual reviewed VM measurements has not been
+executed here; it depends on laptop evidence. No synthetic output is a finding.
+
+The shortest retained-gate calibration path is four targeted 80/s confirmations
+on one final shared commit, not a lower-rate ladder restart. VUs come from actual
+old 80/s profiles. A common administrative cap of 80/s keeps the nominal 150% peak
+inside the newly confirmed range; it is not a measured maximum or a claim that
+120/s is unsafe. If 80/s fails existing p95/host/coverage criteria, confirm a lower
+common candidate. FINAL_RUNS contains all commands, truthful review/observation
+prompts and timestamped outputs. Reduced n=3, capped peak, possible absence of
+overload, host-sharing limits and the graphics confound remain explicit.
+
+No application, customer workload, collector methodology, dependency lock,
+hypothesis or hardware/network requirement changed. No raw data was edited,
+no real VM experiments were run remotely, and no presentation was created.
+CI verification is recorded for the pushed commit in GitHub Actions.

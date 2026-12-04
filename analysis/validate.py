@@ -4,7 +4,8 @@ import csv
 import json
 import math
 from pathlib import Path
-from scripts.common import check_seal, frozen_monitoring, identifier, sha, target, validate_profile, write_json
+from scripts.common import (FORMAL_ORDER, check_seal, frozen_monitoring, git_state, identifier,
+                            sha, source_hashes, target, validate_profile, write_json)
 from analysis.metrics import aggregate, guest_metrics
 from scripts.hardware import validate_frozen_vm, validate_vm_record
 
@@ -27,8 +28,8 @@ def validate_run(directory, fixtures=False, sealed=True):
         result.update(run_id=m['run_id'], pair_id=m['pair_id'], os=m['os'], phase=m['phase'], experiment_id=m['experiment_id'])
         if m.get('synthetic', False) and not fixtures:
             raise ValueError('synthetic fixtures require explicit --fixtures')
-        if m.get('synthetic', False) and m['phase'] == 'formal':
-            raise ValueError('synthetic data may never be formal')
+        # Explicit fixture mode may exercise formal logic outside every real formal directory.
+        # Default validation and the path guard below still reject synthetic formal data.
         if 'formal' in directory.parts and (m['phase'] != 'formal' or m.get('synthetic')):
             raise ValueError('non-formal/synthetic data placed in a formal directory')
         p = validate_profile(json.loads((directory / 'profile.json').read_text(encoding='utf-8-sig')), m['phase'])
@@ -79,35 +80,37 @@ def validate_run(directory, fixtures=False, sealed=True):
             if info['port'] != 8000:
                 errors.append('wrong target port')
             order=m['order']
-            if order['pair_index'] not in range(1,6) or order['position'] not in ('first','second'):
+            result['pair_index']=order['pair_index']
+            if order['pair_index'] not in range(1,len(FORMAL_ORDER)+1) or order['position'] not in ('first','second'):
                 errors.append('formal alternating order mismatch')
             else:
                 planned_order=f['protocol']['order'][order['pair_index']-1].split('-')
                 if m['os'] != planned_order[0 if order['position']=='first' else 1]:
                     errors.append('formal alternating order mismatch')
         metrics = aggregate(directory / 'k6.json.gz', p)
-        result['metrics'] = {k:v for k,v in metrics.items() if k != 'windows'}
+        result['metrics'] = {k:v for k,v in metrics.items() if k not in ('windows','late_windows')}
+        all_sessions = metrics['all_sessions']
         if metrics['missing_metrics']:
             errors.append('missing session counters: ' + ', '.join(metrics['missing_metrics']))
-        if metrics['completed'] != metrics['success'] + metrics['failure'] or metrics['unfinished'] != 0:
+        if all_sessions['completed'] != all_sessions['success'] + all_sessions['failure'] or all_sessions['unfinished'] != 0:
             errors.append('session completion accounting/incomplete sessions')
-        if metrics['successful_n'] != metrics['success'] or metrics['failed_n'] != metrics['failure']:
+        if all_sessions['successful_n'] != all_sessions['success'] or all_sessions['failed_n'] != all_sessions['failure']:
             errors.append('outcome/latency sample count mismatch')
-        if metrics['http_requests'] < 4*metrics['success'] or metrics['http_requests'] > 4*metrics['completed']:
+        if metrics['http_requests'] < 4*all_sessions['success'] or metrics['http_requests'] > 4*all_sessions['completed']:
             errors.append('HTTP/session request accounting mismatch')
         if metrics['secondary'].get('http_req_failed',{}).get('n') != metrics['http_requests']:
             errors.append('missing HTTP error-rate samples')
-        for b in metrics['windows']:
+        for b in metrics['windows'] + metrics['late_windows']:
             if b['completed'] != b['success'] + b['failure'] or b['started'] != b['completed']:
                 errors.append('arrival-cohort accounting mismatch')
                 break
-        if abs(metrics['offered'] - metrics['planned']) > max(2, .01 * metrics['planned']):
+        if abs(all_sessions['offered'] - metrics['planned']) > max(2, .01 * metrics['planned']):
             errors.append('offered differs from planned beyond max(2,1%)')
         if metrics['drop_fraction'] and metrics['drop_fraction'] > .005:
             warnings.append('unsent arrivals: inspect VUs, host pressure and slow guest sessions; no automatic guest attribution')
         summary = json.loads((directory / 'k6-summary.json').read_text(encoding='utf-8-sig'))
         for raw, key in [('session_started','started'),('session_completed','completed'),('session_success','success'),('session_failure','failure')]:
-            if summary['metrics'][raw]['values']['count'] != metrics[key]:
+            if summary['metrics'][raw]['values']['count'] != all_sessions[key]:
                 errors.append('raw/summary counter mismatch: ' + raw)
         try:
             g = guest_metrics(directory / 'guest.jsonl', m, metrics, p)
@@ -173,7 +176,21 @@ def validate_set(paths, fixtures=False):
             diagnostics.append('incomplete pair: ' + str(key))
         elif any(pair['desktop'].get(field) != pair['server'].get(field) for field in ('hardware_exception','vm_by_os')):
             diagnostics.append('paired hardware/exception metadata differs: ' + str(key))
+        elif pair['desktop'].get('pair_index') != pair['server'].get('pair_index'):
+            diagnostics.append('paired formal order indices differ: ' + str(key))
+    formal = {}
+    for r in reports:
+        if r.get('phase') == 'formal':
+            formal.setdefault(r['experiment_id'],set())
+    for (experiment,pair_id),pair in pairs.items():
+        if experiment in formal and set(pair)=={'desktop','server'} and all(r['valid'] for r in pair.values()):
+            index=pair['desktop'].get('pair_index')
+            formal[experiment].add(index)
+    for experiment,indices in formal.items():
+        if indices != {1,2,3}:
+            diagnostics.append(f'formal experiment {experiment} requires three complete pairs at indices 1, 2, 3; observed {sorted(i for i in indices if i is not None)}')
     return dict(runs=reports, pairing_diagnostics=diagnostics,
+                analysis_provenance=dict(**git_state(),source_hashes=source_hashes()),
                 valid=all(r['valid'] for r in reports) and not diagnostics)
 
 

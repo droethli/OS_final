@@ -97,7 +97,13 @@ def aggregate(path, profile, interval=None):
     if t0 is None:
         raise ValueError('missing actual scenario epoch; no start time inferred')
     lo, hi = interval or (0, profile['duration_s'])
-    bins = {i: empty_bin(i) for i in range(0, profile['duration_s'] + 20, 10)}
+    # Preserve post-event starts in their actual cohorts, separately from event outcomes.
+    end = profile['duration_s'] + profile['graceful_stop_s']
+    bins = {i: empty_bin(i) for i in range(0, math.ceil(end / 10) * 10, 10)}
+    late_bins = {i: empty_bin(i) for i in bins}
+    all_counts, late_counts = Counter(), Counter()
+    all_successful_n = all_failed_n = 0
+    late_start_times = []
     totals, seen, reasons = Counter(), set(), Counter()
     durations, failed_durations, peak_durations = [], [], []
     secondary = defaultdict(list)
@@ -113,42 +119,64 @@ def aggregate(path, profile, interval=None):
                 raise ValueError('negative session counter/duration')
             try:
                 cohort = int(tags['cohort'])
-                if cohort % 10 or not 0 <= cohort < profile['duration_s']:
+                if cohort % 10 or not 0 <= cohort < end:
                     raise ValueError('invalid cohort')
             except (KeyError, ValueError):
                 raise ValueError('missing/invalid arrival cohort') from None
+            late = cohort >= profile['duration_s'] or tags.get('stage') == 'drain'
+            selected_bins = late_bins if late else bins
             if name in counter_names:
                 if value < 0 or value != int(value):
                     raise ValueError('invalid session counter')
                 key = counter_names[name]
-                bins[cohort][key] += value
-                if lo <= cohort < hi:
+                all_counts[key] += value
+                if late:
+                    late_counts[key] += value
+                if key == 'started' and value:
+                    elapsed = timestamp - t0
+                    if not 0 <= elapsed < end or (late and elapsed < profile['duration_s']):
+                        raise ValueError('arrival timestamp outside event/drain or inconsistent late cohort')
+                    if late:
+                        late_start_times.append(elapsed)
+                selected_bins[cohort][key] += value
+                if not late and lo <= cohort < hi:
                     totals[key] += value
                     if key == 'failure' and value:
                         reasons[tags.get('reason', 'missing')] += value
-                if key == 'success' and actual_bin in bins:
-                    bins[actual_bin]['completion_success'] += value
+                if key == 'success' and actual_bin in selected_bins:
+                    selected_bins[actual_bin]['completion_success'] += value
             if name == 'successful_session_duration_ms':
-                bins[cohort]['durations'].append(value)
-                if lo <= cohort < hi:
+                all_successful_n += 1
+                selected_bins[cohort]['durations'].append(value)
+                if not late and lo <= cohort < hi:
                     durations.append(value)
-                if 100 <= cohort < 160:
+                if not late and 100 <= cohort < 160:
                     peak_durations.append(value)
             elif name == 'failed_session_duration_ms':
-                bins[cohort]['failed_durations'].append(value)
-                if lo <= cohort < hi:
+                all_failed_n += 1
+                selected_bins[cohort]['failed_durations'].append(value)
+                if not late and lo <= cohort < hi:
                     failed_durations.append(value)
         elif name == 'dropped_iterations':
             if value < 0 or value != int(value):
                 raise ValueError('invalid drop count')
-            if actual_bin in bins:
-                bins[actual_bin]['dropped'] += value
+            if not 0 <= timestamp - t0 < end:
+                raise ValueError('dropped iteration timestamp outside event/drain')
+            late = timestamp - t0 >= profile['duration_s']
+            all_counts['dropped'] += value
+            if late:
+                late_counts['dropped'] += value
+            (late_bins if late else bins)[actual_bin]['dropped'] += value
             if lo <= timestamp - t0 < hi:
                 totals['dropped'] += value
         elif name.startswith('http_') or name in ('checks', 'vus', 'vus_max', 'iterations', 'data_sent', 'data_received'):
             secondary[name].append(value)
     offered = totals['started'] + totals['dropped']
     windows = [finish_bin(bins[i]) for i in sorted(bins)]
+    late_windows = [finish_bin(late_bins[i]) for i in sorted(late_bins)
+                    if any(late_bins[i][key] for key in ('started','completed','success','failure','dropped','completion_success'))]
+    for b in late_windows:
+        b.update(planned=0,planned_s=0,stage='after_event')
     for b in windows:
         b['planned'] = planned(profile, b['t_s'], min(b['t_s'] + 10, profile['duration_s'])) if b['t_s'] < profile['duration_s'] else 0
         b['planned_s'] = b['planned'] / 10
@@ -161,7 +189,13 @@ def aggregate(path, profile, interval=None):
                 break
     peak = [b for b in windows if 100 <= b['t_s'] < 160]
     peak_offered = sum(b['offered'] for b in peak)
+    def counts(values):
+        return dict(**{key:values[key] for key in ('started','completed','success','failure','dropped')},
+                    offered=values['started']+values['dropped'],unfinished=values['started']-values['completed'])
     return dict(t0_epoch_s=t0, **{key: totals[key] for key in ('started','completed','success','failure','dropped')},
+                all_sessions=dict(**counts(all_counts),successful_n=all_successful_n,failed_n=all_failed_n),
+                late_arrivals=dict(**counts(late_counts),first_start_s=min(late_start_times,default=None),
+                                   last_start_s=max(late_start_times,default=None)),late_windows=late_windows,
                 offered=offered, unfinished=totals['started'] - totals['completed'],
                 success_fraction=ratio(totals['success'], offered), drop_fraction=ratio(totals['dropped'], offered),
                 planned=planned(profile, lo, hi), successful_n=len(durations), failed_n=len(failed_durations),

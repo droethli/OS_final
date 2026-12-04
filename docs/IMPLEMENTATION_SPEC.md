@@ -14,7 +14,8 @@ not per-OS workload or resource tuning. Freeze each mapping with identical sampl
 cadence. The owner reports equal 1 vCPU / 4 GiB / 25 GiB disks; confirm full hardware
 with the authorized graphics exception below before calibration. Disable adapter 3,
 disconnect NAT cable 1 for collection and run only the selected guest, including demo.
-There are no formal/pilot measurements to migrate. Never merge future results with
+Preliminary pilots at the preceding revision have now been owner-reported; preserve
+their original provenance and reanalyze externally. Never merge future formal results with
 an earlier release, code or frozen profile. Record actual kernels; do not match them.
 
 ### Specific graphics-controller exception — authorized 2026-12-04
@@ -40,6 +41,32 @@ documented configurations, with the controllers disclosed in derived metadata,
 trial/pair tables and limitations. The comparison cannot isolate an OS-edition
 effect from a controller effect. No extra arm, graphics benchmark, application
 change, workload change or hypothesis change is authorized.
+
+### Final authorized protocol revision — 2026-12-04
+
+Under the owner's time constraint, formal experimentation now uses **three pairs,
+six trials**, ordered D/S, S/D, D/S. This supersedes the original five-pair design;
+the event remains 300 seconds. Use individual paired differences and descriptive
+median/range/IQR, disclose the very limited strength of n=3, and make no strong
+significance/equivalence claim. All other controls and thresholds remain.
+
+Actual arrival cohorts at/after event termination are retained as post-event
+arrivals, not clamped into earlier cohorts. Count every session and drop for raw
+summary reconciliation, but keep post-event arrivals separate from event-cohort
+success/latency/recovery. Pre-end sessions completed in drain retain their original
+event cohorts. Accept only bounded event/drain cohorts; malformed, missing or
+out-of-budget records still fail. The generator already records actual cohorts;
+the correction is in parsing/accounting, with its four customer operations unchanged.
+
+Existing sealed pilots may be reanalyzed with explicit new analyzer provenance
+and unchanged measurement SHA/source hashes. They are historical evidence, not
+current-source freeze confirmations. Do not restart the lower calibration ladder:
+confirm the candidate 80/s plateau twice on each OS at the final shared commit,
+with unchanged VUs from the existing 80/s profile and a common rate cap of 80/s.
+If all pass the existing criteria, use C=80 as an observed lower reference and
+cap the formal peak at the tested 80/s. Do not claim maximum capacity or silently
+test an unconfirmed 120/s peak. If criteria fail, retain the evidence and confirm
+a lower shared rate. Source-integrity and two-passing-repeat gates stay intact.
 
 ## 1. Repository deliverables
 
@@ -187,7 +214,7 @@ PowerShell `run_benchmark.ps1` should accept mode, guest IP/SSH user, OS label, 
 
 Formal protocol per guest: clean reboot; confirm no pending package installs/reboots; log into Desktop idle session (no app interaction), Server console idle; stabilize 120 s after boot/login; start app; run fixed 20 s low-rate warm-up (same both), wait 30 s; start collectors for 30 s idle baseline with app running, then 300 s release event, up to 15 s k6 drain and 15 s post-drain observation. Collectors stay on throughout baseline/event/tail. No external browser requests during measurement. Save logs and data, shutdown guest cleanly; allow host at least 60 s cooldown and verify stable conditions before next guest. Timing defaults may be revised jointly during pilot, then frozen. Record actual timings. If idle baseline shows ongoing transient update or excessive host load, delay/restart per documented criteria rather than tuning services away. Do not disable default services to improve results.
 
-Minimum five valid pairs (10 formal trials), alternate order D/S, S/D, D/S, S/D, D/S (choose first order before formal data). Same shared profile/commit for all. If changes required after freeze, increment experiment version, repeat both configurations, keep old data separate. Reboot each trial. Record deviations, invalidation reasons and replacement pair IDs. Valid poor performance, worker failures, genuine guest OOM or slow recovery are outcomes, not automatic exclusions. Host/generator bottleneck, wrong target/config, missing critical outcome data, unrelated host interference or aborted collection can prevent specific comparisons; preserve and flag. A failed guest should be documented even if collector gaps limit analysis. Never silently omit runs. Five pairs is a pragmatic minimum, not a guarantee of statistical power. Repeat more only under a predeclared variability rule or clearly label additional exploratory trials.
+Three valid pairs (six formal trials), alternate order D/S, S/D, D/S (owner-authorized before formal data). Same shared profile/commit for all. If changes required after freeze, increment experiment version, repeat both configurations, keep old data separate. Reboot each trial. Record deviations, invalidation reasons and replacement pair IDs. Valid poor performance, worker failures, genuine guest OOM or slow recovery are outcomes, not automatic exclusions. Host/generator bottleneck, wrong target/config, missing critical outcome data, unrelated host interference or aborted collection can prevent specific comparisons; preserve and flag. A failed guest should be documented even if collector gaps limit analysis. Never silently omit runs. Three pairs provide very limited statistical strength; report individual differences and descriptive summaries, with no strong significance/equivalence claims or optional stopping.
 
 Suggested pilot/formal validity check: offered count reconciles to schedule within documented integer tolerance (start with max(2,1% planned)), completed counts reconcile, k6 raw output complete, matching manifests, aligned timestamps, usable host/guest data (at least 95% expected intervals for primary mechanism plots; do not invalidate customer outcomes solely because guest sampling failed during overload), no evidence client/host was limiting unless explicitly reported. A VU cap due to slow guest is informative but delivered load differs; report unsent arrivals and treat conclusions about equal actual offered work carefully. Formal workload equality = identical scheduled arrivals, not guaranteed delivered requests.
 
@@ -224,7 +251,7 @@ Primary outcomes: successful sessions/observed offered (event arrivals with comp
 
 Recovery definition (proposed, freeze before formal): first three consecutive 10 s start-cohort windows after peak end (t=160 s) with >=99% successful of observed offered, <=0.5% dropped, p95 successful session <=500 ms and enough observations (at least 20 successful sessions/window); use the start of first qualifying window as recovery time and document confirmation delay of 30 s. If low rates produce too few sessions, set longer window jointly before freeze, not after seeing formal results. If no degradation occurred during peak, label `not needed` instead of claiming instantaneous recovery; if not observed through t=300 s, label `not recovered within event` (right-censored) and report drain separately. For sessions started near end, allow outcomes through drain. A missing window breaks the streak. Use agreed classroom thresholds, not claims of industry standards.
 
-Per trial: compute percentiles from raw samples, not average of window percentiles; aggregate per trial then across pairs, median/range or IQR, show individual points. Pair desktop/server by pair_id; calculate paired effect (Server minus Desktop for latency, memory, etc.; label signs); report incomplete pairs rather than silently pairing unrelated runs. Avoid strong significance claims with n=5 and autocorrelated request samples. Plot median across trials at each aligned bin with range or IQR where meaningful, not just a single best run. Never fabricate pressure/latency values for missing windows. Compare both OSs on common scales. Suggested figures: baseline available memory (individual points); scheduled vs successful sessions over time; p95 latency over time; CPU/PSI or memory pressure aligned to peak (choose based on evidence); compact summary of successes/errors/recovery. Save all secondary metrics for professor Q&A, but no slides until data returned to research/presentation workflow.
+Per trial: compute percentiles from raw samples, not average of window percentiles; aggregate per trial then across pairs, median/range or IQR, show individual points. Pair desktop/server by pair_id; calculate paired effect (Server minus Desktop for latency, memory, etc.; label signs); report incomplete pairs rather than silently pairing unrelated runs. Avoid strong significance claims with n=3 and autocorrelated request samples. Plot median across trials at each aligned bin with range or IQR where meaningful, not just a single best run. Never fabricate pressure/latency values for missing windows. Compare both OSs on common scales. Suggested figures: baseline available memory (individual points); scheduled vs successful sessions over time; p95 latency over time; CPU/PSI or memory pressure aligned to peak (choose based on evidence); compact summary of successes/errors/recovery. Save all secondary metrics for professor Q&A, but no slides until data returned to research/presentation workflow.
 
 ## 9. Practical demo (same experiment, not extra scenario)
 

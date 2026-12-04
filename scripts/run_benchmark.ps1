@@ -108,7 +108,7 @@ try {
             if ($observations[$key] -ne $true) { throw "Missing formal observation: $key" }
         }
         if ($observations.run_id -ne $RunId) { throw 'Observation belongs to another run' }
-        if ($observations.pair_index -notin 1..5 -or $observations.position -notin @('first','second')) { throw 'Formal observation requires predeclared pair_index 1..5 and position first/second' }
+        if ($observations.pair_index -notin 1..3 -or $observations.position -notin @('first','second')) { throw 'Formal observation requires predeclared pair_index 1..3 and position first/second' }
         $order=$TrafficProfile.freeze.protocol.order[$observations.pair_index-1] -split '-'
         $expected=if ($observations.position -eq 'first') { $order[0] } else { $order[1] }
         if ($OSLabel -ne $expected) { throw 'OS does not match predeclared alternating order' }
@@ -207,4 +207,9 @@ try {
     Write-Host "Preserved run: $directory"
 }
 if ($manifest.status -ne 'completed') { exit 1 }
+$validationPath=Join-Path $directory 'validation.json'
+if (-not (Test-Path $validationPath) -or -not (Get-Content -Raw $validationPath | ConvertFrom-Json -AsHashtable).valid) {
+    Write-Warning 'Collection completed but validation failed; preserve this attempt and inspect validation.json before proceeding.'
+    exit 2
+}
 Write-Host 'Shut down this guest cleanly. Cool host at least 60 s and verify stable conditions before the next trial.'
