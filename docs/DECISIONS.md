@@ -83,3 +83,8 @@ identical. Linux CI uses the exact guest Python 3.14.4; Windows CI continues to
 verify the host analysis environment on Python 3.12. Both use isolated venvs.
 A temporary Python 3.14.4 under `/tmp` is used for local software verification,
 not to modify either VM or fabricate Ubuntu measurements.
+
+Linux CI's Ubuntu 26.04 runner lacks an actions/setup-python 3.14.4 build. Use
+`astral-sh/setup-uv` v10.4.2 (commit-pinned) with uv 0.13.13 and an exact Python 3.14.4 venv,
+the same portable runtime method verified locally. This changes CI provisioning,
+not the installed guest OS/Python, formal validation or benchmark configuration.

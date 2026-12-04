@@ -219,3 +219,12 @@ No actual automated VM smoke, pilot, formal trial or demo was run by Codex.
 The exact sequential commands and complete path to pilot/freeze/formal/analysis/
 backup are in RUNBOOK. Formal experimentation remains blocked until actual
 reviewed pilot results establish the one shared profile.
+
+CI follow-up for commit `828efce`: Windows native software checks passed. Linux
+stopped before any test at `actions/setup-python`: no Python 3.14.4 binary was
+available for its Ubuntu 26.04 runner. This is a tool-provisioning failure, not an
+application or VM benchmark result. Linux CI now uses pinned uv 0.13.13 to create
+an isolated exact-3.14.4 environment from portable CPython, matching the successful
+local test method. Windows retains setup-python and its isolated host venv. The
+Python/release gates and workload are unchanged. Final run outcome is recorded by
+GitHub Actions for the follow-up commit.

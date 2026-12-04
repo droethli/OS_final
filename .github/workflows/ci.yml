@@ -21,10 +21,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        if: runner.os == 'Windows'
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Install portable Python tooling
+        if: runner.os == 'Linux'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+          enable-cache: false
       - name: Create isolated test environment
+        if: runner.os == 'Windows'
         run: python -m venv .venv
+      - name: Create exact guest Python environment
+        if: runner.os == 'Linux'
+        run: uv venv --python '${{ matrix.python-version }}' --seed .venv
       - name: Verify test environment isolation
         run: ${{ matrix.python }} -c "import sys; assert sys.prefix != sys.base_prefix; print(sys.executable)"
       - run: ${{ matrix.python }} -m pip install -r requirements-dev.txt
