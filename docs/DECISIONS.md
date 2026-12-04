@@ -85,6 +85,9 @@ A temporary Python 3.14.4 under `/tmp` is used for local software verification,
 not to modify either VM or fabricate Ubuntu measurements.
 
 Linux CI's Ubuntu 26.04 runner lacks an actions/setup-python 3.14.4 build. Use
-`astral-sh/setup-uv` v10.4.2 (commit-pinned) with uv 0.13.13 and an exact Python 3.14.4 venv,
-the same portable runtime method verified locally. This changes CI provisioning,
-not the installed guest OS/Python, formal validation or benchmark configuration.
+uv 0.13.13 from PyPI in a temporary isolated target directory to create an exact
+Python 3.14.4 venv, the same portable runtime method verified locally. An initial
+setup-uv attempt also failed before tests because its release mirror lacked the
+uv artifact. The PyPI bootstrap installs no global packages and avoids that
+mirror. This changes CI provisioning, not the installed guest OS/Python, formal
+validation or benchmark configuration.

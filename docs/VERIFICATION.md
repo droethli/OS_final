@@ -228,3 +228,12 @@ an isolated exact-3.14.4 environment from portable CPython, matching the success
 local test method. Windows retains setup-python and its isolated host venv. The
 Python/release gates and workload are unchanged. Final run outcome is recorded by
 GitHub Actions for the follow-up commit.
+
+The first portable-tool follow-up (`293560e`) also stopped before Linux tests:
+setup-uv's release mirror did not provide uv 0.13.13 for Linux x86_64. Windows
+checks passed again. The bootstrap now installs the same pinned uv package from
+PyPI into a runner-temporary `--target` directory, matching the successful local
+method without installing global dependencies. These two provisioning failures
+are retained here; neither is a VM performance observation.
+The revised PyPI `--target` bootstrap was executed locally in a fresh `/tmp`
+directory and successfully created a seeded, isolated CPython 3.14.4 venv.
