@@ -151,3 +151,8 @@ def check_seal(directory):
     if actual != listed:
         errors.append("checksum inventory mismatch")
     return errors
+
+
+def frozen_monitoring(freeze, os_label):
+    """New profiles retain each guest's identifiers; historical flat profiles remain readable."""
+    return freeze['monitoring_by_os'][os_label] if 'monitoring_by_os' in freeze else freeze['monitoring']

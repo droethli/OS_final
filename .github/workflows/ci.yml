@@ -13,14 +13,16 @@ jobs:
         include:
           - os: ubuntu-latest
             python: .venv/bin/python
+            python-version: '3.14.4'
           - os: windows-latest
             python: .venv/Scripts/python.exe
+            python-version: '3.12'
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python-version }}
       - name: Create isolated test environment
         run: python -m venv .venv
       - name: Verify test environment isolation

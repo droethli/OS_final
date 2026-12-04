@@ -153,3 +153,69 @@ artifacts are preserved locally and ignored; no presentation content was read or
 created. Raw data, venv and generated artifacts are ignored. No history rewrite,
 VM creation or formal experiment was performed. Publication authorization covers
 the source implementation; raw-data publication remains a separate owner action.
+
+## 2026-12-04 follow-up: per-VM automation and approved 26.04.1 target
+
+The owner supplied real console/configuration observations, then explicitly
+approved revising **both** guests to Ubuntu 26.04.1 LTS / CPython 3.14.4. These
+observations establish connection details and current configuration, **not pilot
+or formal measurements**. Desktop static `.101` supersedes the earlier `.103`.
+Both guest usernames/paths, VM names, NICs and whole disks are now represented in
+the schema-2 template, without MACs, UUIDs or Windows identifiers. Root LVM maps to
+its whole disk once. Scope, H1–H6, app/server/session logic and rate shape remain.
+
+Implemented and checked: independent SSH and scp destinations, repositories,
+interfaces and disks; correct alias `Ethernet 3` versus adapter description;
+strict release/runtime/pin diagnostics; exact owned Gunicorn readiness/cleanup;
+per-run profile snapshot and formal experiment profile-hash guard; per-OS frozen
+monitor/target identifiers with common cadence; and only the selected VM running
+in every collection mode. The old flat frozen-monitor schema remains readable
+for historical data. Application and k6 source files and runtime pins are unchanged.
+Only NumPy in the analysis lock moved to 2.3.5 for Python 3.14 support.
+
+A standalone CPython **3.14.4** and fresh project venv were created under `/tmp`
+using temporary uv 0.13.13; system Python and both VMs were untouched. Actual
+commands executed included:
+
+```bash
+/tmp/os-experiment-tools/python/cpython-3.14.4-linux-x86_64-gnu/bin/python3.14 -m venv /tmp/os-experiment-tools/venv314
+/tmp/os-experiment-tools/venv314/bin/python -m pip install --no-cache-dir -r requirements-dev.txt
+/tmp/os-experiment-tools/venv314/bin/python -m pip check
+MPLCONFIGDIR=/tmp/os-experiment-tools/mpl314 \
+  K6_BINARY=/tmp/os-experiment-tools/k6-v1.0.0-linux-amd64/k6 \
+  /tmp/os-experiment-tools/venv314/bin/python -m unittest discover -v
+XDG_CACHE_HOME=/tmp/os-experiment-tools/cache \
+  XDG_CONFIG_HOME=/tmp/os-experiment-tools/config \
+  XDG_DATA_HOME=/tmp/os-experiment-tools/share \
+  /tmp/os-experiment-tools/pwsh/pwsh -NoProfile -File tests/test_powershell.ps1
+/tmp/os-experiment-tools/venv314/bin/python -m compileall -q application scripts monitoring analysis tests
+for f in scripts/*.sh monitoring/*.sh; do bash -n "$f"; done
+```
+
+Observed full Python 3.14.4 suite: **33 tests passed, zero skipped/failures in
+14.843 s**. This includes the five new configuration/runtime/missing-package/LVM/
+per-OS-monitor tests and all existing labeled fixture/loopback checks. Dependency
+check and compilation/shell checks passed. PowerShell parser plus synthetic host
+and configuration/transport/alias/release/single-VM/common-profile tests passed.
+An intermediate PowerShell fixture lacked its new required `k6_version`; the
+fixture was corrected and checks passed. No validation requirement was bypassed.
+
+The previous 3.12 development suite also passed 33 tests before the authorized
+runtime revision; it is supplementary software evidence, not the guest runtime
+claim. The updated CI uses exact Python 3.14.4 on Linux and Python 3.12 for the
+Windows host analysis environment. Its native-platform result is recorded by
+GitHub Actions for the pushed commit; local mocks do not prove real Windows
+NetTCPIP/Storage/CIM/VirtualBox behavior.
+
+**Still required before laptop smoke:** match graphics controllers (reported
+Server `vmsvga`, Desktop `vboxsvga`), disable adapter 3 (`intnet` on both),
+disconnect NAT cable 1 after setup, and fully power off every nonselected VM.
+Preflight refuses saved/paused/running alternatives and checks running VM count.
+Ensure normal batch SSH authentication, update all three checkouts to the same
+new SHA, install identical guest pins and stop the manually managed app before
+runner-owned startup. The 25 GiB / 1-vCPU observations are equal proposals to
+confirm with the complete virtual hardware and host headroom before freeze.
+No actual automated VM smoke, pilot, formal trial or demo was run by Codex.
+The exact sequential commands and complete path to pilot/freeze/formal/analysis/
+backup are in RUNBOOK. Formal experimentation remains blocked until actual
+reviewed pilot results establish the one shared profile.

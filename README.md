@@ -1,9 +1,48 @@
 # Does a server actually need a server operating system?
 
 A local, paired experiment comparing default Ubuntu Desktop and Ubuntu Server
-24.04 LTS under one simulated product launch. One Windows laptop runs k6 against
+26.04.1 LTS under one simulated product launch. One Windows laptop runs k6 against
 one VirtualBox guest at a time. Both guests use identical Flask code, pinned
 dependencies, Gunicorn settings, virtual hardware and scheduled session arrivals.
+
+The guest operating systems are specified below. Host hardware details are
+owner-reported; installed OS builds and VM settings still require confirmation.
+
+| Item | Operating system or hardware specification |
+|---|---|
+| Desktop guest OS | Ubuntu Desktop **26.04.1 LTS**, normal updated installation |
+| Server guest OS | Ubuntu Server **26.04.1 LTS**, normal updated installation |
+| Guest Python | **CPython 3.14.4** on both; exact builds and runtime pins must match before freeze |
+| Windows host OS | **64-bit Windows** on an x64-based processor; exact edition, version and build pending confirmation |
+| Processor model number | **Intel Core i5-1145G7**, 11th generation, rated at **2.60 GHz** |
+| Installed host RAM | **16.0 GB**; **15.7 GB usable**, as reported by Windows |
+| Laptop manufacturer and model | Not yet supplied; the processor model does not identify the laptop model |
+
+Record each guest's exact Ubuntu ISO point release and installed kernel version,
+along with the Windows edition/build and laptop model, before freezing the
+experiment configuration. The commands are in [VirtualBox setup](docs/VIRTUALBOX_SETUP.md).
+
+On 2026-12-04 the owner explicitly authorized revising both guests from the
+original 24.04 / Python 3.12 design to **26.04.1 / Python 3.14.4**, preserving the
+same application, workload, hypotheses and controls. The owner manually verified
+the Orbit application and host-only network; **automated smoke is the next goal**.
+
+The Windows host-only alias is **`Ethernet 3`**, distinct from its description
+`VirtualBox Host-Only Ethernet Adapter`; host IP is `192.168.56.1/24`.
+Desktop is now verified **static `192.168.56.101`**, superseding the earlier `.103`
+report; its VM name/user/path are `UBUNTUDESKTOP`, `desktop`,
+`/home/desktop/OS_final`. Server uses `192.168.56.102`, `UBUNTUSERVER`, `server`,
+`/home/server/OS_final`. Both host-only NICs are `enp0s8` and whole disks `sda`;
+Server's root is ext4 under LVM, so the collector counts the parent disk once.
+
+[The schema-2 configuration template](scripts/local_config.example.json) records
+those verified per-VM settings. Copy it to ignored `data/local/config.json`.
+Before collection, disable adapter 3, disconnect the NAT cable, match the current
+graphics-controller mismatch, and power off the other VM. Observed equal
+allocations are 1 vCPU, 4 GiB RAM and 25 GiB disks. Preflight verifies the actual
+release/runtime, code, virtual hardware, host alias/description, route and devices;
+it reports discrepancies and stops. Gunicorn starts, waits for health and stops
+automatically. Follow [the exact current runbook](docs/RUNBOOK.md).
 
 **Development implementation; no Ubuntu edition results exist. Formal trials are
 blocked until actual laptop hardware, reviewed pilots on both guests and a shared
@@ -41,7 +80,7 @@ cloning without publishing, installation, smoke, pilot, freeze, ten formal trial
 validation, graphs and lossless export. Installations require network access only
 during preparation. Measured runs use host-only networking with NAT disconnected.
 
-For development on Linux with Python 3.12:
+For development on Linux with the guest's Python 3.14.4:
 
 ```bash
 python3 -m venv .venv

@@ -19,6 +19,14 @@ def confirmed_capacity(passing):
     return min(highest.values()),highest
 
 
+def monitoring_maps(snapshots):
+    monitors={os:m['monitoring'] for os,m in snapshots.items()}
+    for os,monitor in monitors.items():
+        if monitor['interval_s'] != 1 or monitor['pss_every_s'] != 5:
+            raise ValueError(f'{os} monitoring cadence differs from common 1 s / 5 s protocol')
+    return monitors
+
+
 def freeze(root, reviews, experiment, vus, max_rate, max_vus):
     identifier(experiment)
     state = git_state()
@@ -64,16 +72,21 @@ def freeze(root, reviews, experiment, vus, max_rate, max_vus):
             passing[m['os']][rate].append(m['run_id'])
             if m['os'] in snapshots:
                 prior=snapshots[m['os']]
-                if prior['host'] != m['host'] or prior['vm'] != m['vm'] or any(prior['guest'][k] != m['guest'][k] for k in ('python','python_build','python_compiler','dependencies','kernel','logical_cpus','mem_total_kib','root_filesystem')):
+                if (prior['host'] != m['host'] or prior['vm'] != m['vm'] or prior['monitoring'] != m['monitoring'] or prior['target'] != m['target']
+                        or any(prior['guest'][k] != m['guest'][k] for k in ('python','python_implementation','python_build','python_compiler','dependencies','kernel','logical_cpus','mem_total_kib','root_filesystem'))):
                     raise ValueError('passing pilots changed host/guest settings; separate experiment versions')
             snapshots[m['os']] = m
     if set(snapshots) != {'desktop','server'}:
         raise ValueError('reviewed sustainable real measurements required on both guests')
     capacity,highest=confirmed_capacity(passing)
     d, s = snapshots['desktop'], snapshots['server']
-    shared_keys = ('python','python_build','python_compiler','dependencies')
-    if any(d['guest'][k] != s['guest'][k] for k in shared_keys) or d['vm'] != s['vm'] or d['host'] != s['host'] or d['monitoring'] != s['monitoring']:
-        raise ValueError('pilot runtime/host/virtual hardware mismatch; resolve and repilot both')
+    shared_keys = ('python','python_implementation','python_build','python_compiler','dependencies')
+    if any(d['guest'][k] != s['guest'][k] for k in shared_keys) or d['vm'] != s['vm'] or d['host'] != s['host']:
+        raise ValueError('pilot Python runtime/build/dependencies, host or virtual hardware differ; resolve the discrepancy and repilot both')
+    monitors=monitoring_maps(snapshots)
+    targets={os:m['target'] for os,m in snapshots.items()}
+    if any(t.get('ip_assignment') not in ('static','reserved') for t in targets.values()):
+        raise ValueError('verify static/reserved addressing on both guests before freeze')
     if d['host']['ram_bytes'] <= 0 or not d['host']['cpu']:
         raise ValueError('actual host hardware not established')
     rates = [min(max_rate,max(1, math.floor(capacity*f+.5))) for f in FACTORS]
@@ -84,7 +97,8 @@ def freeze(root, reviews, experiment, vus, max_rate, max_vus):
              start_rate=rates[0], stages=[dict(name=n,duration_s=t,target=r) for n,t,r in zip(STAGES,DURATIONS,rates)],
              duration_s=300, vus=vus, request_timeout_s=2, graceful_stop_s=15,
              safety=dict(max_rate=max_rate,max_vus=max_vus),
-             freeze=dict(commit=state['commit'],source_hashes=source_hashes(),monitoring=d['monitoring'],
+             freeze=dict(commit=state['commit'],source_hashes=source_hashes(),
+                         monitoring=dict(interval_s=1,pss_every_s=5),monitoring_by_os=monitors,targets_by_os=targets,
                          hardware=dict(host=d['host'],vm=d['vm'],manual_review=reviews['storage_and_backend_review']),
                          software=dict(guests={os:m['guest'] for os,m in snapshots.items()}),
                          pilot_evidence=evidence,

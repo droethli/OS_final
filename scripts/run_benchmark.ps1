@@ -18,6 +18,7 @@ if (-not $IsWindows) { throw 'This orchestrator requires the Windows physical ho
 Set-Location "$PSScriptRoot/.."
 foreach ($value in @($RunId,$PairId,$ExperimentId)) { Assert-Id $value }
 $config=Get-Content -Raw $ConfigPath | ConvertFrom-Json -AsHashtable
+$guestConfig=$null
 $TrafficProfile=Get-Content -Raw $ProfilePath | ConvertFrom-Json -AsHashtable
 $ProfilePath=(Resolve-Path $ProfilePath).Path
 $OutputDirectory=[IO.Path]::GetFullPath($OutputDirectory)
@@ -90,9 +91,16 @@ function Run-K6([string]$Path, [string]$Name, [string]$Phase) {
 try {
     Copy-Item $ProfilePath (Join-Path $directory 'profile.json')
     $manifest.profile_sha256=(Get-FileHash (Join-Path $directory 'profile.json') -Algorithm SHA256).Hash.ToLowerInvariant()
-    $env:PROFILE_CHECK=$ProfilePath; $env:PROFILE_PHASE=$Mode
+    $runProfilePath=Join-Path $directory 'profile.json'
+    $TrafficProfile=Get-Content -Raw $runProfilePath | ConvertFrom-Json -AsHashtable
+    # The validated and measured profile is the immutable per-run copy, not an editable input path.
+    $env:PROFILE_CHECK=$runProfilePath; $env:PROFILE_PHASE=$Mode
     $null=Invoke-Checked $Python @('-c','import os,json; from scripts.common import validate_profile; validate_profile(json.load(open(os.environ["PROFILE_CHECK"])),os.environ["PROFILE_PHASE"])')
+    $guestConfig=Get-GuestSettings $config $OSLabel
     if ($Mode -eq 'formal') {
+        foreach ($previous in Get-ChildItem (Join-Path $OutputDirectory $Mode) -Recurse -Filter manifest.json) {
+            Assert-SharedProfile (Get-Content -Raw $previous.FullName | ConvertFrom-Json -AsHashtable) $ExperimentId $manifest.profile_sha256
+        }
         if ($TrafficProfile.experiment_id -ne $ExperimentId) { throw 'Frozen profile belongs to a different experiment' }
         if (-not $ObservationPath) { throw 'Formal requires a per-run observation file; see RUNBOOK' }
         $observations=Get-Content -Raw $ObservationPath | ConvertFrom-Json -AsHashtable
@@ -111,9 +119,10 @@ try {
     $manifest.commit=$pre.local.commit; $manifest.clean=$pre.local.clean
     $manifest.source_hashes=$pre.local.source_hashes; $manifest.guest=$pre.guest; $manifest.preflight_guest=$pre.guest
     $manifest.host=$pre.host_info; $manifest.vm=$pre.vm
-    $manifest.monitoring=@{interface=$config.guest_interface;device=$config.guest_device;interval_s=1;pss_every_s=5}
+    $manifest.monitoring=@{interface=$guestConfig.guest_interface;device=$guestConfig.guest_device;interval_s=1;pss_every_s=5}
     $manifest.target=@{guest_ip=$GuestIP;subnet=$config.host_only_subnet;host_interface=$config.host_only_interface;
-        allowed_ips=@($config.guests.desktop.ip,$config.guests.server.ip);port=8000}
+        allowed_ips=@($config.guests.desktop.ip,$config.guests.server.ip);port=8000;
+        ip_assignment=$guestConfig['ip_assignment']}
     $manifest.versions=@{k6=$pre.k6;powershell=$PSVersionTable.PSVersion.ToString()}
     $manifest.clocks=@{before=(Get-Clock $config $GuestIP)}
     if ($manifest.clocks.before.uncertainty_s -gt 1) { throw 'Clock uncertainty over 1 s' }
@@ -143,16 +152,16 @@ try {
         if ($exit -ne 0) { throw 'Warm-up failed' }
         Start-Sleep -Seconds 30
     }
-    $collectorCommand="cd $($config.guest_repo) && .venv/bin/python -m scripts.guest_run collect $remoteArgs --interface $($config.guest_interface) --device $($config.guest_device)"
-    if ($config.guest_interface -cnotmatch '^[A-Za-z0-9_.-]+$' -or $config.guest_device -cnotmatch '^[A-Za-z0-9_-]+$') { throw 'Invalid interface/device' }
-    $guestProcess=Start-Logged ssh @('-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',"$($config.ssh_user)@$GuestIP",$collectorCommand) (Join-Path $directory 'guest-ssh')
+    $collectorCommand=".venv/bin/python -m scripts.guest_run collect $remoteArgs --interface $($guestConfig.guest_interface) --device $($guestConfig.guest_device)"
+    $guestProcess=Start-Logged ssh (Get-SSHArguments $config $GuestIP $collectorCommand) (Join-Path $directory 'guest-ssh')
     $manifest.status='running'; $manifest.timings.baseline_start_utc=[DateTimeOffset]::UtcNow.ToString('o')
     Write-JsonFile (Join-Path $directory 'manifest.json') $manifest
     Wait-Monitored 30
     if ($guestProcess.HasExited) { throw 'Guest collector exited early' }
     Log "Starting $Mode event; raw output retained locally."
     $manifest.timings.event_launch_utc=[DateTimeOffset]::UtcNow.ToString('o')
-    $manifest.exit_codes.k6=Run-K6 $ProfilePath 'k6' $Mode
+    if ((Get-FileHash $runProfilePath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $manifest.profile_sha256) { throw 'Per-run profile changed before measured event' }
+    $manifest.exit_codes.k6=Run-K6 $runProfilePath 'k6' $Mode
     $manifest.timings.k6_exit_utc=[DateTimeOffset]::UtcNow.ToString('o')
     # Always cover the full 15 s drain budget plus a 15 s observation tail.
     $elapsed=([DateTimeOffset]::UtcNow-[DateTimeOffset]::Parse($manifest.timings.event_launch_utc)).TotalSeconds
@@ -177,8 +186,8 @@ try {
             if ($guestProcess) { $manifest.exit_codes.guest_collector=$guestProcess.ExitCode }
             $manifest.clocks.after=Get-Clock $config $GuestIP
             $null=Invoke-Guest $config $GuestIP ".venv/bin/python -m scripts.guest_run finish $remoteArgs"
-            $remote="$($config.guest_repo)/data/raw/$Mode/$ExperimentId/$PairId/$OSLabel-$RunId"
-            $null=Invoke-Checked scp @('-q','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',"$($config.ssh_user)@${GuestIP}:$remote/*",$directory)
+            $remote="$($guestConfig.guest_repo)/data/raw/$Mode/$ExperimentId/$PairId/$OSLabel-$RunId"
+            $null=Invoke-Checked scp (Get-SCPArguments $config $GuestIP $remote $directory)
             $receipt=Get-Content -Raw (Join-Path $directory 'guest-receipt.json') | ConvertFrom-Json -AsHashtable
             foreach ($name in $receipt.Keys) {
                 if ($name -notmatch '^[A-Za-z0-9_.-]+$' -or

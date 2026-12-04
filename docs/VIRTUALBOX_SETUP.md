@@ -1,5 +1,11 @@
 # One-laptop preparation
 
+The owner authorized Ubuntu 26.04.1 LTS / CPython 3.14.4 on both guests on
+2026-12-04. The current verified per-VM connections, observed 25 GiB / 1-vCPU
+allocations, and remaining topology corrections are in [RUNBOOK](RUNBOOK.md).
+Windows alias is `Ethernet 3`; its VirtualBox description is a distinct field.
+The generic provisioning examples below do not override the current local config.
+
 Use an actual Windows laptop with hardware virtualization available, sufficient
 RAM for one 4 GiB guest plus Windows/k6, and SSD capacity for two dynamically
 provisioned 40 GiB disks and raw traces. These are proposals; record real limits.
@@ -33,8 +39,8 @@ necessary for this project; if performance is limited, report the limitation.
 
 In VirtualBox Manager, create **Ubuntu-Desktop** and **Ubuntu-Server** manually:
 
-1. Download normal Ubuntu Desktop 24.04 LTS and Ubuntu Server 24.04 LTS ISOs from
-   [Ubuntu releases](https://releases.ubuntu.com/24.04/). Record point releases and
+1. Download normal Ubuntu Desktop 26.04.1 LTS and Ubuntu Server 26.04.1 LTS ISOs from
+   [Ubuntu releases](https://releases.ubuntu.com/26.04/). Record point releases and
    verify each ISO against the official SHA256SUMS, e.g. `Get-FileHash .\ubuntu-*.iso`.
 2. Both VMs: Linux/Ubuntu 64-bit, 2 vCPU, 4096 MiB, CPU execution cap 100%, same
    firmware/chipset/paravirtualization settings; 40 GiB dynamic VDI on the same

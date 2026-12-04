@@ -69,3 +69,4 @@ try {
     if ((Get-Content -Raw "$temp/abort") -ne 'target_route_left_approved_host_only_interface') { throw 'Route guard failed' }
 } finally { Remove-Item -Recurse -Force $temp }
 Write-Host 'PowerShell syntax, identifiers, VM guards and synthetic host writer/route guard passed. Actual Windows orchestration not exercised.'
+. "$PSScriptRoot/test_guest_configuration.ps1"

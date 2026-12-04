@@ -1,7 +1,15 @@
 # Does a server actually need a server operating system?
 ## Phase 2 — Research and interpretation guide
 
-Scope: Ubuntu Desktop versus Ubuntu Server 24.04 LTS, standard updated installations, identical VirtualBox hardware and application, one simulated product-release traffic event, one Windows laptop. The presentation is ten minutes, ending in a local demonstration. No benchmark results exist yet. This is a research synthesis and experimental design, not evidence that either OS wins.
+Scope: Ubuntu Desktop versus Ubuntu Server 26.04.1 LTS, standard updated installations, identical VirtualBox hardware and application, one simulated product-release traffic event, one Windows laptop. The presentation is ten minutes, ending in a local demonstration. No benchmark results exist yet. This is a research synthesis and experimental design, not evidence that either OS wins.
+
+Revision 2026-12-04: the owner authorized 26.04.1 LTS / CPython 3.14.4 for both
+installed guests. Hypotheses H1–H6 and experimental controls remain unchanged.
+References to 24.04 desktop selection and GA/HWE defaults below are historical
+background from the original research, not verified statements about 26.04.1.
+Record actual 26.04.1 kernels, desktop/session/packages and services; do not infer
+an edition-specific scheduler or performance outcome from those older notes.
+No pilot or formal findings have been supplied.
 
 ### 1. Research question and hypotheses
 

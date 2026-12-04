@@ -18,9 +18,96 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     return ($output -join "`n")
 }
 
+function Get-GuestSettings($Config, [string]$OSLabel) {
+    if ($Config['schema_version'] -ne 2) { throw 'Configuration schema 2 required. Move ssh_user, guest_repo, guest_interface and guest_device into each guests.desktop/server record; see local_config.example.json.' }
+    foreach ($field in @('host_only_subnet','host_only_ip','host_only_interface','host_only_adapter_description','k6_version')) {
+        if (-not $Config[$field]) { throw "Missing configuration field: $field" }
+    }
+    if ($OSLabel -notin @('desktop','server')) { throw 'Unknown OS label' }
+    $selected=$Config.guests[$OSLabel]
+    if (-not $selected) { throw "Missing guests.$OSLabel configuration" }
+    foreach ($field in @('ip','vm','ssh_user','guest_repo','guest_interface','guest_device')) {
+        if (-not $selected[$field]) { throw "Unverified guests.$OSLabel.$field : replace its null value with an observed value before smoke testing" }
+    }
+    $address=[Net.IPAddress]::Parse($selected.ip)
+    $bytes=$address.GetAddressBytes()
+    if ($address.AddressFamily -ne [Net.Sockets.AddressFamily]::InterNetwork -or $address.ToString() -cne $selected.ip -or
+        -not ($bytes[0] -eq 10 -or ($bytes[0] -eq 172 -and $bytes[1] -ge 16 -and $bytes[1] -le 31) -or ($bytes[0] -eq 192 -and $bytes[1] -eq 168))) { throw 'Only canonical private guest IPv4 addresses are allowed' }
+    $subnetParts=$Config.host_only_subnet -split '/'
+    $network=[Net.IPAddress]::Parse($subnetParts[0]);$prefix=[int]$subnetParts[1]
+    if ($network.AddressFamily -ne [Net.Sockets.AddressFamily]::InterNetwork -or $prefix -lt 1 -or $prefix -gt 30) { throw 'Invalid host-only IPv4 subnet' }
+    $networkBytes=$network.GetAddressBytes()
+    for ($i=0;$i -lt 4;$i++) {
+        $bits=[Math]::Min(8,[Math]::Max(0,$prefix-$i*8));$mask=[int](256-[Math]::Pow(2,8-$bits))
+        if (($bytes[$i] -band $mask) -ne $networkBytes[$i]) { throw 'Guest IP lies outside the explicit host-only subnet' }
+    }
+    if ($selected.ssh_user -cnotmatch '^[a-z_][a-z0-9_-]{0,31}$' -or $selected.ssh_user -eq 'root') { throw "Invalid/unprivileged SSH user required for $OSLabel" }
+    if ($selected.guest_repo -cnotmatch '^/[A-Za-z0-9_./-]+$' -or $selected.guest_repo -match '(^|/)\.\.(/|$)') { throw "Unsafe absolute repository path for $OSLabel" }
+    if ($selected.guest_interface -cnotmatch '^[A-Za-z0-9_.-]+$' -or $selected.guest_device -cnotmatch '^[A-Za-z0-9_-]+$') { throw "Invalid interface/device for $OSLabel" }
+    if ($selected.vm -match '[\r\n"]' -or $selected.vm.Length -gt 128) { throw 'Invalid VirtualBox VM name' }
+    if ($Config['app_port'] -ne 8000 -or $Config['ssh_port'] -ne 22) { throw 'This experiment requires application port 8000 and SSH port 22' }
+    return $selected
+}
+
+function Get-GuestForIP($Config, [string]$IP) {
+    $labels=@('desktop','server' | Where-Object { $Config.guests[$_].ip -ceq $IP })
+    if ($labels.Count -ne 1) { throw 'IP must map to exactly one explicitly configured guest' }
+    return Get-GuestSettings $Config $labels[0]
+}
+
+function Get-SSHArguments($Config, [string]$IP, [string]$Command) {
+    $selected=Get-GuestForIP $Config $IP
+    return @('-p',[string]$Config.ssh_port,'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',
+        '-o','ConnectTimeout=10',"$($selected.ssh_user)@$IP", "cd $($selected.guest_repo) && $Command")
+}
+
 function Invoke-Guest($Config, [string]$IP, [string]$Command) {
-    return Invoke-Checked ssh @('-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',
-        '-o','ConnectTimeout=10',"$($Config.ssh_user)@$IP", "cd $($Config.guest_repo) && $Command")
+    return Invoke-Checked ssh (Get-SSHArguments $Config $IP $Command)
+}
+
+function Assert-SingleGuest($Active, $Other, [string]$Mode) {
+    if ($Active.state -ne 'running') { throw 'Selected guest is not running' }
+    if ($Other.state -ne 'poweroff') { throw "Other VM must be powered off for $Mode; observed state: $($Other.state)" }
+}
+
+function Assert-RunningVMList([string]$Output,[string]$SelectedName) {
+    $names=@(foreach ($line in $Output -split "`n") { if ($line -match '^"([^"]+)"\s+\{') { $matches[1] } })
+    if ($names.Count -ne 1 -or $names[0] -cne $SelectedName) { throw 'Exactly one VirtualBox VM, the selected guest, may be running; shut down other VMs before collection' }
+}
+
+function Assert-HostOnlyAdapter($Config, [string]$IP) {
+    $route=Find-NetRoute -RemoteIPAddress $IP | Select-Object -Last 1
+    if ($route.InterfaceAlias -cne $Config.host_only_interface -or $route.NextHop -ne '0.0.0.0') {
+        throw "Target route must use alias '$($Config.host_only_interface)' directly; observed '$($route.InterfaceAlias)' via '$($route.NextHop)'. Adapter description is not the Windows alias."
+    }
+    $adapter=Get-NetAdapter -Name $Config.host_only_interface
+    if ($adapter.Name -cne $Config.host_only_interface -or $adapter.InterfaceDescription -cne $Config.host_only_adapter_description) { throw 'Host-only adapter alias/description differs from the verified local configuration' }
+    $prefix=[int]($Config.host_only_subnet -split '/')[1]
+    $addresses=@(Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4)
+    if (-not @($addresses | Where-Object { $_.IPAddress -eq $Config.host_only_ip -and $_.PrefixLength -eq $prefix }).Count) { throw 'Host-only IPv4 address/prefix differs from configured host_only_ip/subnet' }
+}
+
+function Assert-GuestCompatibility($Guest, $Selected, [string]$OSLabel) {
+    if ($Guest['compatibility_errors'] -and $Guest.compatibility_errors.Count) { throw "$OSLabel compatibility discrepancy: $($Guest.compatibility_errors -join '; ')" }
+    if ($Guest.distribution.ID -ne 'ubuntu' -or $Guest.distribution.VERSION_ID -ne '26.04' -or $Guest.distribution.PRETTY_NAME -notmatch '^Ubuntu 26\.04\.1 LTS') { throw "$OSLabel reports $($Guest.distribution.PRETTY_NAME); revised contract requires Ubuntu 26.04.1 LTS. No workload started." }
+    if ($Guest.python -ne '3.14.4' -or $Guest.python_implementation -ne 'CPython') { throw "$OSLabel reports $($Guest.python_implementation) $($Guest.python); revised contract requires CPython 3.14.4 on both guests, with exact builds matched before freeze" }
+    if ($Guest.root_filesystem -ne 'ext4') { throw "$OSLabel root filesystem is $($Guest.root_filesystem); contract requires ext4" }
+    if ($Guest['monitor_inventory_error']) { throw "$OSLabel monitoring inventory failed: $($Guest.monitor_inventory_error)" }
+    if ($Selected.guest_interface -notin $Guest.network_interfaces) { throw "$OSLabel NIC '$($Selected.guest_interface)' not found. Observed: $($Guest.network_interfaces -join ', ')" }
+    if ($Guest.root_disks.Count -ne 1 -or $Selected.guest_device -ne $Guest.root_disks[0]) { throw "$OSLabel disk '$($Selected.guest_device)' must be the single whole virtual disk underlying root; observed: $($Guest.root_disks -join ', ')" }
+}
+
+function Assert-SharedProfile($Existing, [string]$ExperimentId, [string]$Hash) {
+    if ($Existing.phase -eq 'formal' -and $Existing.experiment_id -eq $ExperimentId -and
+        $Existing['commit'] -and $Existing.status -ne 'preflight_failed' -and $Existing.profile_sha256 -ne $Hash) {
+        throw 'Formal profile differs from an existing attempt in this experiment. Preserve it and start a new experiment version after repiloting both.'
+    }
+}
+
+function Get-SCPArguments($Config, [string]$IP, [string]$Remote, [string]$Destination) {
+    $selected=Get-GuestForIP $Config $IP
+    return @('-q','-P',[string]$Config.ssh_port,'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',
+        "$($selected.ssh_user)@${IP}:$Remote/*",$Destination)
 }
 
 function Get-Clock($Config, [string]$IP) {
@@ -61,28 +148,28 @@ function Get-VMSettings([string]$Name) {
 }
 
 function Invoke-Preflight($Config, [string]$IP, [string]$OSLabel, [string]$Mode, $TrafficProfile, [string]$Python) {
-    if ($Config.ssh_user -cnotmatch '^[a-z_][a-z0-9_-]{0,31}$' -or
-        $Config.guest_repo -cnotmatch '^/[A-Za-z0-9_./-]+$') { throw 'Unsafe SSH user/repository path' }
+    $selected=Get-GuestSettings $Config $OSLabel
     $allowed = @($Config.guests.desktop.ip, $Config.guests.server.ip)
     if ($allowed[0] -eq $allowed[1] -or $Config.guests.$OSLabel.ip -ne $IP) { throw 'Wrong OS/IP mapping' }
     $env:CHECK_IP=$IP; $env:CHECK_ALLOWED=$allowed -join ','; $env:CHECK_SUBNET=$Config.host_only_subnet
     $null = Invoke-Checked $Python @('-c','import os; from scripts.common import target; print(target(os.environ["CHECK_IP"],os.environ["CHECK_ALLOWED"].split(","),os.environ["CHECK_SUBNET"]))')
-    $route = Find-NetRoute -RemoteIPAddress $IP | Select-Object -Last 1
-    if ($route.InterfaceAlias -ne $Config.host_only_interface -or $route.NextHop -ne '0.0.0.0') {
-        throw 'Target route is not the explicitly configured direct host-only interface'
-    }
-    $active = Get-VMSettings $Config.guests.$OSLabel.vm
-    if ($active.state -ne 'running') { throw 'Selected guest is not running' }
+    if ($IP -eq $Config.host_only_ip) { throw 'Guest target cannot be the Windows host address' }
+    Assert-HostOnlyAdapter $Config $IP
+    $active = Get-VMSettings $selected.vm
     $otherOS = if ($OSLabel -eq 'desktop') { 'server' } else { 'desktop' }
-    $other = Get-VMSettings $Config.guests.$otherOS.vm
+    if (-not $Config.guests[$otherOS]['vm']) { throw "Verify guests.$otherOS.vm before checking that the other VM is powered off" }
+    $other = Get-VMSettings $Config.guests[$otherOS].vm
+    Assert-SingleGuest $active $other $Mode
+    Assert-RunningVMList (Invoke-Checked VBoxManage @('list','runningvms')) $selected.vm
     if (($active.hardware | ConvertTo-Json -Compress) -ne ($other.hardware | ConvertTo-Json -Compress)) {
-        throw 'Guest virtual hardware differs'
+        $differences=@(foreach ($key in $active.hardware.Keys) { if ($active.hardware[$key] -ne $other.hardware[$key]) { "$key selected=$($active.hardware[$key]) other=$($other.hardware[$key])" } })
+        throw "Guest virtual hardware differs: $($differences -join '; ')"
     }
-    if ($Mode -ne 'demo' -and $other.state -ne 'poweroff') { throw 'Other VM must be powered off' }
     $k6 = Invoke-Checked k6 @('version')
     if (-not $k6.StartsWith($Config.k6_version)) { throw 'k6 differs from configured pinned version' }
     $guest = (Invoke-Guest $Config $IP '.venv/bin/python -m scripts.guest_metadata') | ConvertFrom-Json -AsHashtable
-    if ($guest.distribution.ID -ne 'ubuntu' -or $guest.distribution.VERSION_ID -ne '24.04' -or $guest.root_filesystem -ne 'ext4') { throw 'Require Ubuntu 24.04 LTS with the agreed ext4 guest filesystem' }
+    Assert-GuestCompatibility $guest $selected $OSLabel
+    if ($selected['ip_assignment'] -notin @('static','reserved')) { Write-Warning "$OSLabel IP assignment is unverified; confirm static addressing or a reservation before profile freeze/formal testing" }
     $local = (Invoke-Checked $Python @('-c','import json; from scripts.common import git_state,source_hashes; print(json.dumps(dict(**git_state(),source_hashes=source_hashes())))')) | ConvertFrom-Json -AsHashtable
     if ($guest.commit -ne $local.commit) { throw 'Host/guest Git commit mismatch' }
     foreach ($key in $local.source_hashes.Keys) {
@@ -106,7 +193,7 @@ function Invoke-Preflight($Config, [string]$IP, [string]$OSLabel, [string]$Mode,
             if ($local.source_hashes[$key] -ne $TrafficProfile.freeze.source_hashes[$key]) { throw 'Frozen source mismatch' }
         }
         $frozen = $TrafficProfile.freeze.software.guests[$OSLabel]
-        foreach ($key in @('python','python_build','python_compiler','dependencies','kernel','logical_cpus','mem_total_kib','root_filesystem')) {
+        foreach ($key in @('python','python_implementation','python_build','python_compiler','dependencies','kernel','logical_cpus','mem_total_kib','root_filesystem','distribution')) {
             $a = $guest[$key] | ConvertTo-Json -Depth 10 -Compress
             $b = $frozen[$key] | ConvertTo-Json -Depth 10 -Compress
             if ($key -eq 'dependencies') {
@@ -116,7 +203,13 @@ function Invoke-Preflight($Config, [string]$IP, [string]$OSLabel, [string]$Mode,
         foreach ($key in $active.hardware.Keys) {
             if ($TrafficProfile.freeze.hardware.vm[$key] -ne $active.hardware[$key]) { throw "Frozen VM setting differs: $key" }
         }
-        if ($TrafficProfile.freeze.monitoring.interface -ne $Config.guest_interface -or $TrafficProfile.freeze.monitoring.device -ne $Config.guest_device) { throw 'Frozen monitoring NIC/device differs' }
+        if ($selected['ip_assignment'] -notin @('static','reserved')) { throw 'Formal requires verified static/reserved target addressing' }
+        $frozenMonitor=if ($TrafficProfile.freeze['monitoring_by_os']) { $TrafficProfile.freeze.monitoring_by_os[$OSLabel] } else { $TrafficProfile.freeze.monitoring }
+        if ($frozenMonitor.interface -ne $selected.guest_interface -or $frozenMonitor.device -ne $selected.guest_device) { throw 'Frozen monitoring NIC/device differs for selected OS' }
+        if ($TrafficProfile.freeze['targets_by_os']) {
+            $frozenTarget=$TrafficProfile.freeze.targets_by_os[$OSLabel]
+            if ($frozenTarget.guest_ip -ne $IP -or $frozenTarget.host_interface -ne $Config.host_only_interface -or $frozenTarget.subnet -ne $Config.host_only_subnet) { throw 'Frozen host-only target mapping differs' }
+        }
         foreach ($key in @('ram_bytes','windows_build','windows_version','virtualbox','k6','power_plan','logical_processors')) {
             if ($TrafficProfile.freeze.hardware.host[$key] -ne $hostInfo[$key]) { throw "Frozen host differs: $key" }
         }

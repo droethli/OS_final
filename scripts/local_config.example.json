@@ -1,14 +1,35 @@
 {
-  "description": "COPY TO data/local/config.json AND VERIFY EVERY VALUE ON THE LAPTOP",
-  "ssh_user": "experiment",
-  "guest_repo": "/home/experiment/OS_final",
+  "schema_version": 2,
+  "description": "Verified owner-reported connections, 2026-12-04; Desktop static .101 supersedes .103. Owner authorized Ubuntu 26.04.1 LTS / Python 3.14.4 on both guests. Before collection: power off the other VM, disable adapter 3, disconnect NAT cable 1 and match graphics controllers. MACs and VM UUIDs are intentionally omitted.",
   "host_only_subnet": "192.168.56.0/24",
-  "host_only_interface": "VirtualBox Host-Only Ethernet Adapter",
-  "guest_interface": "enp0s8",
-  "guest_device": "sda",
+  "host_only_ip": "192.168.56.1",
+  "host_only_interface": "Ethernet 3",
+  "host_only_adapter_description": "VirtualBox Host-Only Ethernet Adapter",
+  "app_port": 8000,
+  "ssh_port": 22,
   "k6_version": "k6 v1.0.0",
   "guests": {
-    "desktop": {"ip": "192.168.56.101", "vm": "Ubuntu-Desktop"},
-    "server": {"ip": "192.168.56.102", "vm": "Ubuntu-Server"}
+    "desktop": {
+      "ip": "192.168.56.101",
+      "ip_assignment": "static",
+      "vm": "UBUNTUDESKTOP",
+      "ssh_user": "desktop",
+      "guest_repo": "/home/desktop/OS_final",
+      "guest_interface": "enp0s8",
+      "guest_device": "sda",
+      "observed_ubuntu": "26.04.1 LTS",
+      "observed_python": "3.14.4"
+    },
+    "server": {
+      "ip": "192.168.56.102",
+      "ip_assignment": "static",
+      "vm": "UBUNTUSERVER",
+      "ssh_user": "server",
+      "guest_repo": "/home/server/OS_final",
+      "guest_interface": "enp0s8",
+      "guest_device": "sda",
+      "observed_ubuntu": "26.04.1 LTS",
+      "observed_python": "3.14.4"
+    }
   }
 }

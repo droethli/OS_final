@@ -6,12 +6,24 @@ Keep the results outside formal paths. Stop after diagnosis, fix/retest the
 orchestrator and repilot if source changes. Verify host-only route/allowlist,
 other guest off and NAT disconnected first, as in RUNBOOK.
 
-On Windows PowerShell 7, with the app started using RUNBOOK's own-directory
-`start_server.sh` command and the Linux collector running in a guest terminal:
+After all runbook preflight/topology/release checks pass, these guest-console
+commands start only an owned diagnostic app and a five-second collector. Use
+Desktop's `.101` below, or Server's `.102` in its own repository, independently:
+
+```bash
+cd ~/OS_final
+mkdir data/local/manual-smoke-01
+bash scripts/start_server.sh --ip 192.168.56.101 --allowed 192.168.56.101,192.168.56.102 --subnet 192.168.56.0/24 --directory data/local/manual-smoke-01
+.venv/bin/python -m monitoring.collect_metrics --out data/local/manual-smoke-01/guest.jsonl --interface enp0s8 --device sda --duration 5
+# After host diagnostics below, stop only this owned app:
+bash scripts/stop_server.sh --directory data/local/manual-smoke-01
+```
+
+For a Windows manual component check while that app is running:
 
 ```powershell
 $Config=Get-Content -Raw data/local/config.json | ConvertFrom-Json -AsHashtable
-$TrafficProfile=Get-Content -Raw data/local/smoke.json | ConvertFrom-Json -AsHashtable
+$TrafficProfile=Get-Content -Raw data/local/smoke01.json | ConvertFrom-Json -AsHashtable
 . ./scripts/preflight.ps1
 Invoke-Preflight $Config 192.168.56.101 desktop smoke $TrafficProfile .venv/Scripts/python.exe
 $D=Join-Path $PWD 'data/local/manual-host-01'
@@ -19,7 +31,7 @@ New-Item -ItemType Directory $D | Out-Null
 Get-Clock $Config 192.168.56.101 | ConvertTo-Json | Set-Content "$D/clock-before.json"
 $MonitorArgs=@('-NoProfile','-File',"$PWD/scripts/collect_host_metrics.ps1",'-OutputPath',"$D/host.csv",'-StopFile',"$D/host.stop",'-AbortFile',"$D/host.abort",'-K6PidFile',"$D/k6.pid",'-VolumePath',$D,'-TargetIP','192.168.56.101','-HostInterface',$Config.host_only_interface,'-DurationSeconds','120')
 $Monitor=Start-Process pwsh -ArgumentList ($MonitorArgs | ForEach-Object { '"'+$_+'"' }) -PassThru
-$env:PROFILE=(Resolve-Path data/local/smoke.json).Path
+$env:PROFILE=(Resolve-Path data/local/smoke01.json).Path
 $env:GUEST_IP='192.168.56.101'
 $env:ALLOWED_IPS='192.168.56.101,192.168.56.102'
 $env:RUN_ID='manual_smoke01'
@@ -43,7 +55,7 @@ try {
   $Monitor.WaitForExit()
 }
 Get-Clock $Config 192.168.56.101 | ConvertTo-Json | Set-Content "$D/clock-after.json"
-scp experiment@192.168.56.101:/home/experiment/OS_final/data/local/manual-smoke-01/guest.jsonl "$D/guest.jsonl"
+scp -P 22 desktop@192.168.56.101:/home/desktop/OS_final/data/local/manual-smoke-01/guest.jsonl "$D/guest.jsonl"
 Get-FileHash "$D/guest.jsonl"
 ```
 

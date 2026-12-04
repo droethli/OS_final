@@ -4,7 +4,7 @@ import csv
 import json
 import math
 from pathlib import Path
-from scripts.common import check_seal, identifier, sha, target, validate_profile, write_json
+from scripts.common import check_seal, frozen_monitoring, identifier, sha, target, validate_profile, write_json
 from analysis.metrics import aggregate, guest_metrics
 
 REQUIRED = {'manifest.json','profile.json','host.csv','k6.json.gz',
@@ -62,8 +62,13 @@ def validate_run(directory, fixtures=False, sealed=True):
             for key in ('python','python_build','python_compiler','dependencies','kernel','logical_cpus','mem_total_kib','root_filesystem'):
                 if m['guest'][key] != frozen_guest[key]:
                     errors.append('frozen guest mismatch: '+key)
-            if m['host'] != f['hardware']['host'] or m['vm'] != f['hardware']['vm'] or m['monitoring'] != f['monitoring']:
+            for key in ('python_implementation','distribution'):
+                if key in frozen_guest and m['guest'].get(key) != frozen_guest[key]:
+                    errors.append('frozen guest mismatch: '+key)
+            if m['host'] != f['hardware']['host'] or m['vm'] != f['hardware']['vm'] or m['monitoring'] != frozen_monitoring(f,m['os']):
                 errors.append('frozen host/VM/monitoring mismatch')
+            if 'targets_by_os' in f and m['target'] != f['targets_by_os'][m['os']]:
+                errors.append('frozen per-OS target mapping mismatch')
             info=m['target'];target(info['guest_ip'],info['allowed_ips'],info['subnet'])
             if info['port'] != 8000:
                 errors.append('wrong target port')

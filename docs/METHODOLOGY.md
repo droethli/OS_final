@@ -1,7 +1,9 @@
 # Protocol and pilot decision record
 
+Target revision authorized 2026-12-04: both guests use Ubuntu 26.04.1 LTS / CPython 3.14.4.
+
 Status: proposed protocol implemented; **not frozen, no measured capacity or OS
-comparison yet**. Default updated 24.04 installations are the treatments, including
+comparison yet**. Default updated 26.04.1 installations are the treatments, including
 their actual default kernel/service/swap choices. No GUI-off or matched-kernel arm.
 One physical Windows laptop, equal VirtualBox hardware, one guest at a time.
 

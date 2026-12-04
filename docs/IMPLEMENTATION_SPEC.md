@@ -2,6 +2,21 @@
 
 Status: research complete enough to implement; no code, VM tests or benchmark results have been produced by this handoff. Defaults below are engineering proposals to validate in pilots. The user owns hardware setup and authorizes GitHub actions. Never create the slideshow until actual formal data has been reviewed.
 
+## Owner-authorized revision — 2026-12-04
+
+The owner explicitly authorized **Ubuntu Desktop and Ubuntu Server 26.04.1 LTS,
+CPython 3.14.4 on both guests**, replacing the original 24.04 / Python 3.12 target.
+Both installed guests were reported at that release/runtime. All research
+hypotheses, one-laptop design, unchanged application/Gunicorn/workload, identical
+scheduled arrivals, pilot criteria, data preservation and formal gates remain.
+Per-guest SSH users/repositories/NIC names/disk identifiers are operational mappings,
+not per-OS workload or resource tuning. Freeze each mapping with identical sampling
+cadence. The owner reports equal 1 vCPU / 4 GiB / 25 GiB disks; confirm full hardware
+and correct the graphics-controller mismatch before calibration. Disable adapter 3,
+disconnect NAT cable 1 for collection and run only the selected guest, including demo.
+There are no formal/pilot measurements to migrate. Never merge future results with
+an earlier release, code or frozen profile. Record actual kernels; do not match them.
+
 ## 1. Repository deliverables
 
 Use this minimal structure (equivalent small changes allowed with documentation):
@@ -65,7 +80,7 @@ server-vs-desktop-os/
 
 Windows host: Git, VirtualBox, k6, Python for analysis, SSH client and sufficient SSD space. Confirm actual CPU model/cores/logical processors, RAM, disk free, power plan, virtualization backend, VirtualBox version. No automatic disabling Hyper-V, VBS or other security features. Provide manual VM setup instructions and optional read-only `VBoxManage showvminfo <VM> --machinereadable` export; do not programmatically modify VMs by default.
 
-Proposed same VM settings (adjust both if laptop requires): 2 vCPU, 4 GiB RAM, 40 GiB dynamically provisioned VDI on same SSD, ext4, same storage controller, graphics controller/VRAM/3D setting, execution cap 100%, same NIC types, same Guest Additions policy. No snapshots active during measurement if avoidable; if present record and use consistent policy. Install normal Ubuntu Desktop 24.04 LTS default app selection and normal Ubuntu Server 24.04 LTS (not specialized/minimized variant). Record ISO point release/checksum and installer choices. Update both in the same preparation window, reboot, record actual versions. Preserve default swap, services, scheduler and kernel. Guest tools: git, python3, python3-venv, openssh-server (installed on both if missing) and minimal package prerequisites. No extra runtime tools unless necessary. SSH is only for private host-only management.
+Proposed same VM settings (adjust both if laptop requires): 2 vCPU, 4 GiB RAM, 40 GiB dynamically provisioned VDI on same SSD, ext4, same storage controller, graphics controller/VRAM/3D setting, execution cap 100%, same NIC types, same Guest Additions policy. No snapshots active during measurement if avoidable; if present record and use consistent policy. Install normal Ubuntu Desktop 26.04.1 LTS default app selection and normal Ubuntu Server 26.04.1 LTS (not specialized/minimized variant). Record ISO point release/checksum and installer choices. Update both in the same preparation window, reboot, record actual versions. Preserve default swap, services, scheduler and kernel. Guest tools: git, python3, python3-venv, openssh-server (installed on both if missing) and minimal package prerequisites. No extra runtime tools unless necessary. SSH is only for private host-only management.
 
 Network: NAT for clone/install only, disconnect its virtual cable during formal test. Host-only for HTTP/SSH. Example host 192.168.56.1, Desktop 192.168.56.101, Server 192.168.56.102, /24; examples only, verify actual subnet and avoid DHCP conflict. Provide setup steps with stable reservations or static configuration appropriate to each edition; do not rewrite network config blindly. No default route on the host-only NIC. Bind Gunicorn specifically to verified host-only guest IPv4 port 8000 (not wildcard if practical). Make SSH access and health checks work offline before formal trials. Use known-host verification and normal user key-based SSH; no passwords in Git. Host preflight allowlist the two exact local IPs, check routing via the expected host-only interface, validate HTTP target uses that IP/port and refuses external redirects, and verify other VM is powered off for formal mode. Do not target any public site even for smoke tests.
 

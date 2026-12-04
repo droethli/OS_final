@@ -1,5 +1,6 @@
 """Own-process lifecycle using process start ticks and a dedicated process group."""
 import argparse
+from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
@@ -43,11 +44,28 @@ def start(ip, allowed, subnet, directory):
                                  '--bind', f'{ip}:8000', '--error-logfile', '-', 'application.app:app'],
                                 cwd=ROOT, stdout=log, stderr=log, start_new_session=True)
     write_json(directory / 'app-state.json', dict(pid=proc.pid, start_ticks=identity(proc.pid)))
-    time.sleep(1)
-    if proc.poll() is not None:
-        raise RuntimeError('Gunicorn failed; see server-errors.log')
     _OWNED_HANDLES[proc.pid] = proc
-    return proc.pid
+    deadline=time.monotonic()+15
+    try:
+        while time.monotonic()<deadline:
+            if proc.poll() is not None:
+                raise RuntimeError('Gunicorn failed; see server-errors.log')
+            connection=HTTPConnection(ip,8000,timeout=1)
+            try:
+                connection.request('GET','/health')
+                response=connection.getresponse()
+                if response.status==200 and json.loads(response.read()).get('status')=='ok':
+                    return proc.pid
+            except (OSError,ValueError):
+                pass
+            finally:
+                connection.close()
+            time.sleep(.25)
+        raise RuntimeError('Gunicorn health not ready within 15 s; see server-errors.log')
+    except BaseException:
+        stop(directory)
+        reap(proc.pid)
+        raise
 
 
 def stop(directory):

@@ -179,3 +179,29 @@ explicit `--fixtures` and conspicuous watermark. Demo/pilot/formal labels remain
 `checksums.sha256` contains every closed run file except itself; inventory and
 content mismatch are errors. Validation writes externally after seal. Archive
 index stores a second archive-level SHA256, source/retrieval path and counts.
+
+## Configuration schema 2 and revised guest target (2026-12-04)
+
+Each `guests.desktop` / `guests.server` record contains independent `ssh_user`,
+`guest_repo`, `ip`, `guest_interface`, `guest_device`, `vm`, and `ip_assignment`.
+The host has distinct `host_only_interface` (Windows alias **Ethernet 3**) and
+`host_only_adapter_description` fields plus `host_only_ip`/subnet. The actual
+configuration remains ignored. Connection usernames/paths are operational setup
+information, not application branching; they are not copied into outcome metrics.
+`observed_ubuntu` and `observed_python` in the example are evidence notes, not
+flags that bypass compatibility checks.
+
+Guest inventory now reports `python_implementation`, exact OS `VERSION`, all
+installed runtime pins (missing packages are null), `compatibility_errors`,
+`network_interfaces`, `root_disks` and `monitor_inventory_error`. The revised
+approved target is Ubuntu **26.04.1 LTS / CPython 3.14.4**; other versions produce
+explicit diagnostics before traffic. Root disk discovery follows inverse lsblk
+through partitions/LVM to the unique whole disk; it does not add their counters.
+
+New frozen profiles store common cadence in `freeze.monitoring` and complete
+identifier/cadence records in `freeze.monitoring_by_os`, with each run compared
+against its own OS entry. `freeze.targets_by_os` records per-OS host-only targets
+and verified static/reserved assignment; actual monitoring cadence and traffic
+remain common. Legacy profiles' single flat `freeze.monitoring` stays readable.
+Per-run profile copies, existing-experiment profile-hash guards, and sealed raw
+checksums preserve workload equality and modification detection.
