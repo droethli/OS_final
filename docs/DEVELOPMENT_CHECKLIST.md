@@ -15,4 +15,4 @@ Graphics exception follow-up (2026-12-04):
 - [x] Preserve both observed hardware records through pilot/freeze/formal/validation/paired analysis.
 - [x] Document the confound and update setup commands; preserve failed smoke attempts.
 - [x] Run applicable Python/PowerShell tests locally.
-- [ ] Verify CI, commit and push the final test record.
+- [x] Verify Linux/Windows CI, commit and push the test record (see VERIFICATION.md and Actions).
