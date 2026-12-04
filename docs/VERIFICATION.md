@@ -237,3 +237,14 @@ method without installing global dependencies. These two provisioning failures
 are retained here; neither is a VM performance observation.
 The revised PyPI `--target` bootstrap was executed locally in a fresh `/tmp`
 directory and successfully created a seeded, isolated CPython 3.14.4 venv.
+
+Verified GitHub Actions result: [run 47366870381](https://github.com/droethli/OS_final/actions/runs/47366870381),
+implementation commit `e14c0231eca6e68a340fde211456901cda7ef0bd`, **passed both
+Linux (exact Python 3.14.4) and Windows (host Python 3.12) jobs**. Both dependency,
+Python and PowerShell checks passed; Linux shell syntax and the dedicated k6
+synthetic loopback integration also passed. The runner emitted nonblocking
+Node.js 20 deprecation notices for checkout/setup-python actions and ran those
+actions on Node.js 24. These are CI tooling notices, not benchmark limitations.
+There is no actual VM smoke result yet. Local `main` was pushed normally to the
+existing remote without rewriting history; private UML/raw/local artifacts stay
+ignored. See the current commit's Actions run for subsequent documentation checks.
