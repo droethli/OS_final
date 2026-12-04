@@ -31,15 +31,20 @@ monitor `sda` once, not the LVM mapper plus its parent. Server reported kernel
 **Before any automated collection:** shut down both guests and correct these
 VirtualBox settings manually. Both currently have NAT cable 1 connected and an
 extra adapter 3 on an internal network. Disable adapter 3, disconnect NAT cable 1
-for collection, and leave only adapter 2 host-only connected. Use the same
-supported graphics controller on both: the reported Server `vmsvga` and Desktop
-`vboxsvga` differ. Confirm common controller/VRAM/3D and all other virtual hardware
+for collection, and leave only adapter 2 host-only connected. **Retain Desktop
+`vboxsvga` / Server `vmsvga`**: the owner explicitly authorized these respective
+controllers for stable operation. Both must have **128 MiB VRAM and 3D off**;
+no other controller mapping is accepted. Confirm all other equal virtual hardware
 using the read-only `showvminfo` commands. Do not modify unrelated VMs. Preflight
 continues to block these conditions until corrected; no scripts rewrite VM,
 Windows security or guest kernel settings. NAT remains available during prep.
 
 No automated laptop smoke or actual pilot result is claimed here. The next
 objective is a successful preserved smoke run on each guest, sequentially.
+The owner reported a Desktop smoke preflight failure on controller equality.
+Preserve that directory and every other failed attempt unchanged. The new
+exception does not retroactively validate them. Its performance impact is unknown
+and is not assumed zero; this controller difference is a potential confound.
 
 ## 1. Windows preparation and one shared source commit
 
@@ -134,6 +139,22 @@ the adapter description is a separate verification field. The verified Server
 login/path are `server` and `/home/server/OS_final`; Desktop uses `desktop` and
 `/home/desktop/OS_final`. Update any observation only from new evidence.
 Legacy global connection/device fields are rejected with a migration message.
+Each guest also requires `expected_graphics_controller`: Desktop `vboxsvga`,
+Server `vmsvga`. These values must match the reviewed source contract; editing
+local expectations cannot authorize a different controller or disable checks.
+To add only these fields to an existing schema-2 configuration without losing
+other local settings, first make a new backup:
+
+```powershell
+$Backup="data/local/config-before-graphics-$(Get-Date -Format yyyyMMdd_HHmmss).json"
+if (Test-Path $Backup) { throw 'Choose a fresh backup filename' }
+Copy-Item data/local/config.json $Backup
+$Cfg=Get-Content -Raw data/local/config.json | ConvertFrom-Json -AsHashtable
+$Cfg.guests.desktop.expected_graphics_controller='vboxsvga'
+$Cfg.guests.server.expected_graphics_controller='vmsvga'
+$Cfg | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8NoBOM data/local/config.json
+```
+
 The `observed_ubuntu`/`observed_python` fields document discrepancies; they never
 relax the required release or runtime checks.
 
@@ -218,12 +239,16 @@ arbitrary Python/Gunicorn processes. The runner refuses a busy port and owns onl
 the Gunicorn process group it starts.
 
 ```powershell
-.venv/Scripts/python.exe -m scripts.make_profile smoke --rate 1 --vus 4 --max-rate 5 --max-vus 8 --out data/local/smoke01.json
-pwsh -NoProfile -File scripts/run_benchmark.ps1 -Mode smoke -GuestIP 192.168.56.101 -OSLabel desktop -RunId smoke_d01 -PairId plumbing01 -ExperimentId prep01 -ProfilePath data/local/smoke01.json -ConfigPath data/local/config.json -OutputDirectory data/raw
+if (-not (Test-Path data/local/smoke01.json)) {
+  .venv/Scripts/python.exe -m scripts.make_profile smoke --rate 1 --vus 4 --max-rate 5 --max-vus 8 --out data/local/smoke01.json
+}
+$SmokeStamp=Get-Date -Format 'yyyyMMdd_HHmmss'
+$SmokePair="plumbing_$SmokeStamp"
+pwsh -NoProfile -File scripts/run_benchmark.ps1 -Mode smoke -GuestIP 192.168.56.101 -OSLabel desktop -RunId "smoke_d_$SmokeStamp" -PairId $SmokePair -ExperimentId prep02 -ProfilePath data/local/smoke01.json -ConfigPath data/local/config.json -OutputDirectory data/raw
 # In Desktop console: sudo shutdown -h now
 # Wait >=60 s; start Server alone.
-pwsh -NoProfile -File scripts/run_benchmark.ps1 -Mode smoke -GuestIP 192.168.56.102 -OSLabel server -RunId smoke_s01 -PairId plumbing01 -ExperimentId prep01 -ProfilePath data/local/smoke01.json -ConfigPath data/local/config.json -OutputDirectory data/raw
-.venv/Scripts/python.exe -m analysis.validate data/raw/smoke/prep01 --out results/generated/smoke-validation01.json
+pwsh -NoProfile -File scripts/run_benchmark.ps1 -Mode smoke -GuestIP 192.168.56.102 -OSLabel server -RunId "smoke_s_$SmokeStamp" -PairId $SmokePair -ExperimentId prep02 -ProfilePath data/local/smoke01.json -ConfigPath data/local/config.json -OutputDirectory data/raw
+.venv/Scripts/python.exe -m analysis.validate "data/raw/smoke/prep02/$SmokePair" --out "results/generated/smoke-validation-$SmokeStamp.json"
 ```
 
 Gunicorn starts automatically, waits up to 15 s for its health contract, and is
@@ -284,12 +309,20 @@ git tag launch01-frozen
 ```
 
 Freeze requires two actual passing repeats per selected boundary, equal exact
-Python builds/runtime locks and virtual hardware, verified static/reserved
+Python builds/runtime locks and virtual hardware under the exact graphics exception, verified static/reserved
 addressing and one source commit. NIC and disk *names* may differ: per-OS mappings
 are frozen separately; collection cadence stays identical at 1 s / 5 s PSS.
 C is the lower observed sustainable reference, not a proven maximum. There is
 one 300 s schedule, common VUs/caps/timeouts, and no OS-specific traffic scaling.
 Formal profile-hash changes within an experiment are rejected before load.
+Both controllers are observed in each manifest's `vm_by_os` and selected `vm`,
+with `hardware_exception`. Freeze retains `hardware.vm_by_os`, the common fields
+in `hardware.vm`, and `hardware.exception`. Formal checks compare each VM with
+its own frozen record, including the powered-off peer's stored settings. Analysis
+allows this exact difference and discloses it in trial/pair tables, metadata and
+`limitations.txt`; it does not assume zero controller impact. Old pilots/frozen
+profiles are not migrated to this source version. Keep them and calibrate both
+guests again if any exist.
 
 ## 6. Formal trials — remain gated until real reviewed pilots exist
 

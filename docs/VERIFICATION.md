@@ -207,8 +207,8 @@ Windows host analysis environment. Its native-platform result is recorded by
 GitHub Actions for the pushed commit; local mocks do not prove real Windows
 NetTCPIP/Storage/CIM/VirtualBox behavior.
 
-**Still required before laptop smoke:** match graphics controllers (reported
-Server `vmsvga`, Desktop `vboxsvga`), disable adapter 3 (`intnet` on both),
+**Requirements at that revision:** match graphics controllers (superseded by the
+specific owner-authorized exception documented below), disable adapter 3 (`intnet` on both),
 disconnect NAT cable 1 after setup, and fully power off every nonselected VM.
 Preflight refuses saved/paused/running alternatives and checks running VM count.
 Ensure normal batch SSH authentication, update all three checkouts to the same
@@ -248,3 +248,74 @@ actions on Node.js 24. These are CI tooling notices, not benchmark limitations.
 There is no actual VM smoke result yet. Local `main` was pushed normally to the
 existing remote without rewriting history; private UML/raw/local artifacts stay
 ignored. See the current commit's Actions run for subsequent documentation checks.
+
+## 2026-12-04 follow-up: authorized graphics-controller exception
+
+Owner-reported evidence: automated Desktop smoke stopped at preflight because
+Desktop `vboxsvga` differed from Server `vmsvga`. The owner then explicitly
+authorized these respective controllers for stable operation, both with 128 MiB
+VRAM and 3D off. The earlier requirement to match graphics controllers is
+superseded. The failed smoke artifacts were not supplied here, inspected or
+rewritten. Keep them on the laptop and use the fresh IDs in RUNBOOK section 4.
+
+PowerShell and Python consume one reviewed JSON exception. Both observed VM
+fingerprints and the authorization are retained in manifests, frozen profiles and
+derived metadata. Pilot repeats and freezing reject any other hardware difference
+or changing pair. Formal preflight checks each OS's frozen controller and all
+shared settings, including the powered-off peer. Offline validation and analysis
+recognize only this mapping; paired hardware drift disables paired effects.
+Historical flat profiles remain strict. The limitation report states the unknown
+graphics confound and makes no zero-impact or isolated OS-effect assumption.
+
+Review of the remaining preflight controls found no exception needed elsewhere:
+
+| Control | Retained behavior |
+|---|---|
+| VM isolation | Exactly the selected VM running; peer fully powered off; no unrelated running VM |
+| Network topology | Adapter 1 NAT with cable off, adapter 2 host-only with cable on; no extra NICs or forwarding |
+| Target/route | Exact two private IPv4s, verified subnet/host address, Ethernet 3 alias and adapter description, direct route, ports 8000/22, no redirects |
+| Other VM hardware | Same required inventory and equality for every field except the specified controller; VRAM 128 MiB and 3D off explicitly enforced |
+| Guest compatibility | Ubuntu 26.04.1 LTS, CPython 3.14.4, pinned dependencies, ext4, configured NIC and single whole root disk; reboot-required check |
+| Source/workload | Same host/guest Git SHA and source hashes; immutable per-run profile; formal clean frozen SHA/profile/runtime/build and per-OS kernel/target/monitor checks |
+| Host/data integrity | Memory/storage guardrails, clocks <=1 s, owned Gunicorn/collector cleanup, verified export/seals, finite timings, duplicate-ID/directory rejection |
+
+Disk format/provisioning/size, host SSD location, snapshots, Guest Additions,
+installer/ISO and backend policy remain manual review items before calibration
+and freeze, as already documented. This exception does not automate or waive
+those checks. The controller effect cannot be isolated by this design.
+
+Actual local commands (temporary tools only, no global installation):
+
+```bash
+MPLCONFIGDIR=/tmp/os-graphics-tools/mpl314 \
+  K6_BINARY=/tmp/os-graphics-tools/k6-v1.0.0-linux-amd64/k6 \
+  /tmp/os-graphics-tools/venv314/bin/python -m unittest discover -v
+XDG_CACHE_HOME=/tmp/os-graphics-tools/cache \
+  XDG_CONFIG_HOME=/tmp/os-graphics-tools/config \
+  XDG_DATA_HOME=/tmp/os-graphics-tools/share \
+  /tmp/os-graphics-tools/pwsh/pwsh -NoProfile -File tests/test_powershell.ps1
+/tmp/os-graphics-tools/venv314/bin/python -m pip check
+/tmp/os-graphics-tools/venv314/bin/python -m compileall -q application scripts monitoring analysis tests
+for f in scripts/*.sh monitoring/*.sh; do bash -n "$f"; done
+git diff --check
+```
+
+Observed: **40 tests passed on CPython 3.14.4 in 14.331 s, zero skipped/failures**,
+including seven new synthetic graphics/hardware/paired-analysis tests and the
+existing labeled loopback Gunicorn/k6 success, semantic-failure and timeout tests.
+PowerShell 7.4.6 parser/guard tests passed, including mutations of every retained
+hardware field, wrong/swapped controllers, VRAM/3D, frozen drift, NAT cable,
+extra NIC, missing inventory and forwarding. Dependency, compilation, shell and
+Git whitespace checks passed. An intermediate PowerShell test reloaded preflight
+and lost its VBoxManage mock; its read-only inventory call failed with an IPC
+error. The mock was restored explicitly and the suite passed. No VM was started
+and no benchmark traffic was sent to a guest. Initial focused Python checks also
+passed on development Python 3.12 (23 tests before the last added regression).
+
+The application, workload, both dependency locks, hypotheses, timing/thresholds,
+raw counters and scope are unchanged. No real pilot, formal, demonstration or
+automated VM smoke was executed here. No raw/local data was modified. Updated
+source must be installed at one shared SHA on all three checkouts before new
+smoke attempts, then current-source reviewed pilots must establish the common
+profile before formal experimentation. CI runs software tests/fixtures only;
+the final pushed commit's native-platform result is recorded in GitHub Actions.

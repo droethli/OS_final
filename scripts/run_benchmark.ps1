@@ -119,6 +119,7 @@ try {
     $manifest.commit=$pre.local.commit; $manifest.clean=$pre.local.clean
     $manifest.source_hashes=$pre.local.source_hashes; $manifest.guest=$pre.guest; $manifest.preflight_guest=$pre.guest
     $manifest.host=$pre.host_info; $manifest.vm=$pre.vm
+    $manifest.vm_by_os=$pre.vm_by_os; $manifest.hardware_exception=$pre.hardware_exception
     $manifest.monitoring=@{interface=$guestConfig.guest_interface;device=$guestConfig.guest_device;interval_s=1;pss_every_s=5}
     $manifest.target=@{guest_ip=$GuestIP;subnet=$config.host_only_subnet;host_interface=$config.host_only_interface;
         allowed_ips=@($config.guests.desktop.ip,$config.guests.server.ip);port=8000;

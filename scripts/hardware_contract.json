@@ -1,0 +1,12 @@
+{
+  "id": "graphics-controller-2026-12-04",
+  "authorized_on": "2026-12-04",
+  "graphicscontroller_by_os": {
+    "desktop": "vboxsvga",
+    "server": "vmsvga"
+  },
+  "vram": "128",
+  "accelerate3d": "off",
+  "reason": "The owner requires these respective graphics controllers for stable VM operation.",
+  "limitation": "Desktop VBoxSVGA and Server VMSVGA are a potential confounding variable. Their performance impact is unknown and is not assumed to be zero; paired differences cannot isolate the OS edition from the graphics controller."
+}

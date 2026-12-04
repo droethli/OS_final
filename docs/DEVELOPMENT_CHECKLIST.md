@@ -8,3 +8,11 @@
 
 Formal trials require actual laptop hardware, both pilots and a frozen common profile.
 See VERIFICATION.md for observed test results and explicit native-platform blockers.
+
+Graphics exception follow-up (2026-12-04):
+
+- [x] Enforce only Desktop VBoxSVGA / Server VMSVGA, 128 MiB VRAM, 3D off; retain other equality checks.
+- [x] Preserve both observed hardware records through pilot/freeze/formal/validation/paired analysis.
+- [x] Document the confound and update setup commands; preserve failed smoke attempts.
+- [x] Run applicable Python/PowerShell tests locally.
+- [ ] Verify CI, commit and push the final test record.

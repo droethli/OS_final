@@ -12,10 +12,34 @@ scheduled arrivals, pilot criteria, data preservation and formal gates remain.
 Per-guest SSH users/repositories/NIC names/disk identifiers are operational mappings,
 not per-OS workload or resource tuning. Freeze each mapping with identical sampling
 cadence. The owner reports equal 1 vCPU / 4 GiB / 25 GiB disks; confirm full hardware
-and correct the graphics-controller mismatch before calibration. Disable adapter 3,
+with the authorized graphics exception below before calibration. Disable adapter 3,
 disconnect NAT cable 1 for collection and run only the selected guest, including demo.
 There are no formal/pilot measurements to migrate. Never merge future results with
 an earlier release, code or frozen profile. Record actual kernels; do not match them.
+
+### Specific graphics-controller exception — authorized 2026-12-04
+
+The owner requires **UBUNTUDESKTOP: VBoxSVGA** and **UBUNTUSERVER: VMSVGA** for
+stable VM operation. This supersedes only graphics-controller equality. Both
+retain **128 MiB VRAM and 3D acceleration off**; all other virtual hardware must
+match. Validate both respective controllers in every mode. A local configuration
+cannot authorize another mapping. The reviewed machine-readable contract is
+`scripts/hardware_contract.json`, included in source hashes.
+
+Record both sanitized observed VM fingerprints and the exact exception in every
+successful preflight manifest. Pilot repeats must retain that pair; freeze both
+per-OS fingerprints and the exception. Formal preflight and offline validation
+compare each VM with its own frozen record and all shared fields with the common
+record. Historical flat profiles remain strict and receive no retroactive
+exception. Preserve failed smoke attempts and use new run IDs. Source/hardware
+changes require new calibration before a new freeze.
+
+The graphics controllers are a **potential confounding variable**. Their impact
+is unknown and must not be assumed zero. Paired analysis is allowed for these
+documented configurations, with the controllers disclosed in derived metadata,
+trial/pair tables and limitations. The comparison cannot isolate an OS-edition
+effect from a controller effect. No extra arm, graphics benchmark, application
+change, workload change or hypothesis change is authorized.
 
 ## 1. Repository deliverables
 
@@ -80,7 +104,7 @@ server-vs-desktop-os/
 
 Windows host: Git, VirtualBox, k6, Python for analysis, SSH client and sufficient SSD space. Confirm actual CPU model/cores/logical processors, RAM, disk free, power plan, virtualization backend, VirtualBox version. No automatic disabling Hyper-V, VBS or other security features. Provide manual VM setup instructions and optional read-only `VBoxManage showvminfo <VM> --machinereadable` export; do not programmatically modify VMs by default.
 
-Proposed same VM settings (adjust both if laptop requires): 2 vCPU, 4 GiB RAM, 40 GiB dynamically provisioned VDI on same SSD, ext4, same storage controller, graphics controller/VRAM/3D setting, execution cap 100%, same NIC types, same Guest Additions policy. No snapshots active during measurement if avoidable; if present record and use consistent policy. Install normal Ubuntu Desktop 26.04.1 LTS default app selection and normal Ubuntu Server 26.04.1 LTS (not specialized/minimized variant). Record ISO point release/checksum and installer choices. Update both in the same preparation window, reboot, record actual versions. Preserve default swap, services, scheduler and kernel. Guest tools: git, python3, python3-venv, openssh-server (installed on both if missing) and minimal package prerequisites. No extra runtime tools unless necessary. SSH is only for private host-only management.
+Proposed same VM settings (adjust both if laptop requires): 2 vCPU, 4 GiB RAM, 40 GiB dynamically provisioned VDI on same SSD, ext4, same storage controller, execution cap 100%, same NIC types, same Guest Additions policy. The sole graphics exception is Desktop VBoxSVGA / Server VMSVGA, both 128 MiB VRAM and 3D off. No snapshots active during measurement if avoidable; if present record and use consistent policy. Install normal Ubuntu Desktop 26.04.1 LTS default app selection and normal Ubuntu Server 26.04.1 LTS (not specialized/minimized variant). Record ISO point release/checksum and installer choices. Update both in the same preparation window, reboot, record actual versions. Preserve default swap, services, scheduler and kernel. Guest tools: git, python3, python3-venv, openssh-server (installed on both if missing) and minimal package prerequisites. No extra runtime tools unless necessary. SSH is only for private host-only management.
 
 Network: NAT for clone/install only, disconnect its virtual cable during formal test. Host-only for HTTP/SSH. Example host 192.168.56.1, Desktop 192.168.56.101, Server 192.168.56.102, /24; examples only, verify actual subnet and avoid DHCP conflict. Provide setup steps with stable reservations or static configuration appropriate to each edition; do not rewrite network config blindly. No default route on the host-only NIC. Bind Gunicorn specifically to verified host-only guest IPv4 port 8000 (not wildcard if practical). Make SSH access and health checks work offline before formal trials. Use known-host verification and normal user key-based SSH; no passwords in Git. Host preflight allowlist the two exact local IPs, check routing via the expected host-only interface, validate HTTP target uses that IP/port and refuses external redirects, and verify other VM is powered off for formal mode. Do not target any public site even for smoke tests.
 

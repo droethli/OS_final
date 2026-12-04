@@ -44,7 +44,8 @@ In VirtualBox Manager, create **Ubuntu-Desktop** and **Ubuntu-Server** manually:
    verify each ISO against the official SHA256SUMS, e.g. `Get-FileHash .\ubuntu-*.iso`.
 2. Both VMs: Linux/Ubuntu 64-bit, 2 vCPU, 4096 MiB, CPU execution cap 100%, same
    firmware/chipset/paravirtualization settings; 40 GiB dynamic VDI on the same
-   SSD; same SATA controller/name/port; same VMSVGA controller, VRAM, 3D disabled;
+   SSD; same SATA controller/name/port; Desktop **VBoxSVGA**, Server **VMSVGA**,
+   both **128 MiB VRAM, 3D disabled** (owner-authorized stability exception);
    same NIC types and Guest Additions policy. Use a standard unprivileged user
    named `experiment` on both if convenient. Never run the app as root.
 3. Install normal default Desktop app selection and normal non-minimized Server.
@@ -75,6 +76,10 @@ subset. Review VirtualBox's VM log **locally** for active virtualization backend
 (e.g. Hyper-V/NEM versus native VT-x/AMD-V); record an observation, not the full
 log. Disk format/provisioning/size, common SSD, snapshots, ext4, backend, installer
 choices and Guest Additions policy require manual confirmation in pilot review.
+The graphics-controller difference has unknown performance impact and is a
+potential confound; do not attempt to remove it by making the VMs unstable.
+All other hardware equality checks remain required. Current names are
+`UBUNTUDESKTOP` and `UBUNTUSERVER`; use those for the existing installations.
 
 Inside each guest, during preparation with NAT connected:
 

@@ -13,7 +13,7 @@ serial numbers, machine IDs or usernames are intentionally inventoried.
 `synthetic=false` for laptop collection, `experiment_id`, `pair_id`, `run_id`,
 `os` (`desktop|server`), `status`, start/end UTC, `exit_codes`, `errors`,
 `deviations`, `timings`, `commit`, `clean`, `source_hashes`, `profile_sha256`,
-`guest`, `preflight_guest`, `host`, `vm`, `monitoring`, `versions`, `clocks`, and
+`guest`, `preflight_guest`, `host`, `vm`, `vm_by_os`, `hardware_exception`, `monitoring`, `versions`, `clocks`, and
 formal `observations`/`order`. IDs are <=64 ASCII letters/digits/underscore/hyphen.
 Early failed preflight manifests intentionally lack unobserved fields and fail
 measurement validation; they still preserve error/log evidence.
@@ -33,7 +33,13 @@ running service unit counts. `preflight_guest` preserves that initial fingerprin
 `baseline.json` repeats a snapshot after app warm-up before idle collection.
 `host` records physical CPU model/cores/logical CPUs, RAM bytes, Windows build/version,
 VirtualBox/k6 versions, power-plan observation and logical count. `vm` is the
-common sanitized `showvminfo` subset. Manual disk/backend/installation evidence
+selected guest's sanitized `showvminfo` subset. `vm_by_os` retains both observed
+fingerprints under `desktop` and `server`, including each `graphicscontroller`.
+`hardware_exception` is the exact reviewed record from
+`scripts/hardware_contract.json`: authorization date/ID, controller mapping,
+VRAM/3D requirements, stability reason and unknown-impact/confound limitation.
+Desktop is `vboxsvga`, Server `vmsvga`, both `vram="128"`, `accelerate3d="off"`.
+No other hardware difference is permitted. Manual disk/backend/installation evidence
 lives in frozen `hardware.manual_review`; do not mistake that review for an
 automated measurement. `monitoring` stores interface/device, 1 s interval and
 5-sample PSS cadence. Version checks compare exact source/runtime/hardware and
@@ -52,6 +58,16 @@ highest confirmed boundaries, cap flag, experiment ID and `freeze`: commit,
 source hashes, hardware, software, monitoring, pilot artifact hashes/reviews/
 assessments and protocol. Stages are sessions/s; formal total is exactly 300 s.
 Dimensionless `workload/profile.template.json` is design input, not runnable data.
+
+New freezes store common fields **excluding** `graphicscontroller` in
+`freeze.hardware.vm`, full fingerprints in `freeze.hardware.vm_by_os`, and the
+exact authorization in `freeze.hardware.exception`. Each trial must match its
+OS entry and both recorded fingerprints must match the frozen pair. Historical
+flat profiles use their original strict equality check, with no retroactive
+exception. Derived `per-trial.csv` and `paired.csv` identify controllers and
+exception ID; `analysis-metadata.json` retains `hardware_exceptions`, and
+`limitations.txt` explicitly discloses the unknown graphics confound. Recording
+this authorized difference does not suppress unrelated warnings or validity gates.
 
 ## Client data
 

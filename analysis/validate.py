@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 from scripts.common import check_seal, frozen_monitoring, identifier, sha, target, validate_profile, write_json
 from analysis.metrics import aggregate, guest_metrics
+from scripts.hardware import validate_frozen_vm, validate_vm_record
 
 REQUIRED = {'manifest.json','profile.json','host.csv','k6.json.gz',
             'k6-summary.json','runner.log','validation.json'}
@@ -47,6 +48,10 @@ def validate_run(directory, fixtures=False, sealed=True):
         for key in ('commit','source_hashes','guest','host','clocks','timings','versions','deviations'):
             if key not in m:
                 errors.append('missing manifest ' + key)
+        if 'vm_by_os' in m or 'hardware_exception' in m:
+            validate_vm_record(m)
+            result['hardware_exception'] = m['hardware_exception']
+            result['vm_by_os'] = m['vm_by_os']
         clocks = m['clocks']
         if max(clocks[k]['uncertainty_s'] for k in ('before','after')) > 1 or abs(clocks['after']['offset_s'] - clocks['before']['offset_s']) > 1:
             errors.append('clock drift/uncertainty exceeds 1 s')
@@ -65,7 +70,8 @@ def validate_run(directory, fixtures=False, sealed=True):
             for key in ('python_implementation','distribution'):
                 if key in frozen_guest and m['guest'].get(key) != frozen_guest[key]:
                     errors.append('frozen guest mismatch: '+key)
-            if m['host'] != f['hardware']['host'] or m['vm'] != f['hardware']['vm'] or m['monitoring'] != frozen_monitoring(f,m['os']):
+            validate_frozen_vm(m,f['hardware'])
+            if m['host'] != f['hardware']['host'] or m['monitoring'] != frozen_monitoring(f,m['os']):
                 errors.append('frozen host/VM/monitoring mismatch')
             if 'targets_by_os' in f and m['target'] != f['targets_by_os'][m['os']]:
                 errors.append('frozen per-OS target mapping mismatch')
@@ -165,6 +171,8 @@ def validate_set(paths, fixtures=False):
     for key,pair in pairs.items():
         if set(pair) != {'desktop','server'}:
             diagnostics.append('incomplete pair: ' + str(key))
+        elif any(pair['desktop'].get(field) != pair['server'].get(field) for field in ('hardware_exception','vm_by_os')):
+            diagnostics.append('paired hardware/exception metadata differs: ' + str(key))
     return dict(runs=reports, pairing_diagnostics=diagnostics,
                 valid=all(r['valid'] for r in reports) and not diagnostics)
 

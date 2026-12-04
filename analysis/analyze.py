@@ -36,6 +36,7 @@ def analyze(root, out, fixtures=False, reviews=None):
     write_json(out/'validation.json',validation)
     trials, windows, guest_rows, stages, pilot_rows, limitations = [], [], [], [], [], []
     profiles, commits, phases = set(),set(),set()
+    hardware_exceptions = {}
     for index,(path,r) in enumerate(zip(paths,validation['runs'])):
         try:
             m=json.loads((path/'manifest.json').read_text(encoding='utf-8-sig'))
@@ -50,6 +51,12 @@ def analyze(root, out, fixtures=False, reviews=None):
             eligible=False
         trial=dict(**identity,valid=r['valid'],comparison_eligible=bool(eligible),review=review,errors=r['errors'],warnings=r['warnings'],
                    mechanism_warnings=r['mechanism_warnings'])
+        trial['graphicscontroller'] = m['vm'].get('graphicscontroller') if isinstance(m.get('vm'),dict) else None
+        if r.get('hardware_exception'):
+            exception=r['hardware_exception']
+            hardware_exceptions[exception['id']]=exception
+            trial['hardware_exception_id']=exception['id']
+            trial['graphicscontroller_by_os']={os:vm['graphicscontroller'] for os,vm in m['vm_by_os'].items()}
         if r.get('metrics'):
             trial.update({k:v for k,v in r['metrics'].items() if k not in ('windows','secondary')})
         limitations += [f"{identity['run_id']}: {v}" for v in r['errors']+r['warnings']+r['mechanism_warnings']]
@@ -86,10 +93,10 @@ def analyze(root, out, fixtures=False, reviews=None):
                 limitations.append(f"{m['run_id']}: guest derivation unavailable: {exc}")
             write_json(out/f"secondary-{index:03}-{m['run_id']}.json",metrics['secondary'])
         trials.append(trial)
-    comparable=len(profiles)==len(commits)==len(phases)==1 and not any(d.startswith('duplicate') for d in validation['pairing_diagnostics'])
+    comparable=len(profiles)==len(commits)==len(phases)==1 and not any(d.startswith(('duplicate','paired hardware')) for d in validation['pairing_diagnostics'])
     limitations += validation['pairing_diagnostics']
     if not comparable:
-        limitations.append('Mixed profiles, commits, phases or duplicate IDs: paired effects disabled.')
+        limitations.append('Mixed profiles, commits, phases, hardware/exception metadata or duplicate IDs: paired effects disabled.')
     paired=[]
     numerical=('success_fraction','peak_p95_ms','baseline_mem_available_mib','guest_cpu_seconds_per_success')
     if comparable:
@@ -106,6 +113,9 @@ def analyze(root, out, fixtures=False, reviews=None):
                 if key.startswith(('baseline_','guest_')) and any(values[os]['mechanism_warnings'] for os in ('desktop','server')):
                     d,s=None,None
                 paired.append(dict(experiment_id=experiment,pair_id=pair,metric=key,desktop=d,server=s,
+                                   desktop_graphicscontroller=values['desktop'].get('graphicscontroller'),
+                                   server_graphicscontroller=values['server'].get('graphicscontroller'),
+                                   hardware_exception_id=values['desktop'].get('hardware_exception_id'),
                                    server_minus_desktop=s-d if d is not None and s is not None else None,
                                    relative_pct=100*(s-d)/d if d and s is not None else None))
     summary=[]
@@ -131,6 +141,7 @@ def analyze(root, out, fixtures=False, reviews=None):
                     'CPU full PSI is ignored. Major faults are not synonymous with swap. Disk counters are virtual-device activity.',
                     'No causal attribution to GUI or kernel alone; one laptop, one workload, default installation bundle.',
                     'Recovery time is relative to peak end at 160 s, confirmed 30 s later; no recovery is right-censored.']
+    limitations += [exception['limitation'] for exception in hardware_exceptions.values()]
     if fixtures:
         limitations.insert(0,'SYNTHETIC TEST FIXTURES — NOT EXPERIMENTAL RESULTS')
     for name,rows in [('per-trial',trials),('windows',windows),('guest-timeseries',guest_rows),
@@ -138,7 +149,7 @@ def analyze(root, out, fixtures=False, reviews=None):
         table(out/f'{name}.csv',rows)
     write_json(out/'analysis-metadata.json',dict(synthetic=fixtures,phases=sorted(phases),comparable=comparable,
                                                trials=len(trials),raw_paths=[str(p) for p in paths],
-                                               profile_hashes=sorted(profiles)))
+                                               profile_hashes=sorted(profiles),hardware_exceptions=list(hardware_exceptions.values())))
     (out/'limitations.txt').write_text('\n'.join(limitations)+'\n')
     return trials
 

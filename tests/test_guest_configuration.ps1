@@ -13,8 +13,8 @@ $fixture=@{
     host_only_subnet='192.168.56.0/24';host_only_adapter_description='VirtualBox Host-Only Ethernet Adapter';
     app_port=8000;ssh_port=22;k6_version='k6 v1.0.0';
     guests=@{
-        desktop=@{ip='192.168.56.101';vm='Synthetic Desktop';ssh_user='desktop_fixture';guest_repo='/home/desktop_fixture/checkout';guest_interface='ens37';guest_device='nvme0n1';ip_assignment='static'};
-        server=@{ip='192.168.56.102';vm='Synthetic Server';ssh_user='server';guest_repo='/home/server/OS_final';guest_interface='enp0s8';guest_device='vda';ip_assignment='static'}
+        desktop=@{ip='192.168.56.101';vm='Synthetic Desktop';ssh_user='desktop_fixture';guest_repo='/home/desktop_fixture/checkout';guest_interface='ens37';guest_device='nvme0n1';ip_assignment='static';expected_graphics_controller='vboxsvga'};
+        server=@{ip='192.168.56.102';vm='Synthetic Server';ssh_user='server';guest_repo='/home/server/OS_final';guest_interface='enp0s8';guest_device='vda';ip_assignment='static';expected_graphics_controller='vmsvga'}
     }
 }
 foreach ($label in @('desktop','server')) {
@@ -82,3 +82,54 @@ Expect-Rejection { Assert-SharedProfile $previous launch other_hash } 'profile d
 Assert-SharedProfile $previous launch_new_version other_hash
 $previous.phase='pilot';Assert-SharedProfile $previous launch other_rate_profile
 Write-Host 'Synthetic per-VM transport, alias, runtime, single-VM and common-profile checks passed.'
+
+# The exception is exact; configuring another expected controller cannot widen it.
+foreach ($label in @('desktop','server')) {
+    $wrongConfig=Copy-Fixture $fixture;$wrongConfig.guests[$label].expected_graphics_controller='vboxvga'
+    Expect-Rejection { Get-GuestSettings $wrongConfig $label } 'expected_graphics_controller'
+}
+$vms=@{desktop=(Copy-Fixture $settings.hardware);server=(Copy-Fixture $settings.hardware)}
+$vms.desktop.graphicscontroller='vboxsvga'
+Assert-VMHardwarePair $vms
+foreach ($label in @('desktop','server')) {
+    foreach ($controller in @('none','vboxvga',$(if ($label -eq 'desktop') {'vmsvga'} else {'vboxsvga'}))) {
+        $wrongVMs=Copy-Fixture $vms;$wrongVMs[$label].graphicscontroller=$controller
+        Expect-Rejection { Assert-VMHardwarePair $wrongVMs } "$label graphicscontroller"
+    }
+}
+foreach ($key in $vms.desktop.Keys) {
+    if ($key -eq 'graphicscontroller') { continue }
+    $wrongVMs=Copy-Fixture $vms;$wrongVMs.server[$key]='synthetic_changed'
+    Expect-Rejection { Assert-VMHardwarePair $wrongVMs } $key
+}
+foreach ($key in @('vram','accelerate3d')) {
+    $wrongVMs=Copy-Fixture $vms;$wrongVMs.desktop[$key]='synthetic_changed';$wrongVMs.server[$key]='synthetic_changed'
+    Expect-Rejection { Assert-VMHardwarePair $wrongVMs } $key
+}
+$wrongVMs=Copy-Fixture $vms;$wrongVMs.server.extra_hardware='unexpected'
+Expect-Rejection { Assert-VMHardwarePair $wrongVMs } 'extra_hardware'
+$common=Copy-Fixture $vms.desktop;$common.Remove('graphicscontroller') | Out-Null
+$frozenHardware=@{vm=$common;vm_by_os=(Copy-Fixture $vms);exception=(Get-HardwareException)}
+Assert-FrozenVMHardware $vms $frozenHardware desktop
+Assert-FrozenVMHardware $vms $frozenHardware server
+$changed=Copy-Fixture $vms;$changed.desktop.memory='8192';$changed.server.memory='8192'
+Assert-VMHardwarePair $changed
+Expect-Rejection { Assert-FrozenVMHardware $changed $frozenHardware server } 'Frozen VM setting differs'
+$changedFreeze=Copy-Fixture $frozenHardware;$changedFreeze.exception.reason='unapproved'
+Expect-Rejection { Assert-FrozenVMHardware $vms $changedFreeze desktop } 'Frozen hardware exception'
+Expect-Rejection { Assert-FrozenVMHardware $vms @{vm=$vms.desktop} server } 'Frozen VM setting differs'
+
+# Retain disconnected NAT, connected host-only, required inventory, no extra NIC/forwarding.
+function Invoke-Checked([string]$Program,[string[]]$Arguments) { return $script:vmFixture }
+$baseVMFixture=$script:vmFixture -replace '(?m)^nic3=.*',''
+foreach ($changedFixture in @(
+    ($baseVMFixture -replace 'cableconnected1="off"','cableconnected1="on"'),
+    ($baseVMFixture -replace 'cableconnected2="on"','cableconnected2="off"'),
+    ($baseVMFixture -replace '(?m)^memory=.*',''),
+    ($baseVMFixture+"`nForwarding(0)=unsafe_fixture")
+)) {
+    $script:vmFixture=$changedFixture
+    Expect-Rejection { Get-VMSettings 'synthetic fixture' } 'Require disconnected|Missing VirtualBox|NAT forwarding'
+}
+$script:vmFixture=$baseVMFixture
+Write-Host 'Exact per-OS graphics exception, all other hardware equality, frozen drift and topology guards passed.'

@@ -1,7 +1,7 @@
 # Does a server actually need a server operating system?
 ## Phase 2 — Research and interpretation guide
 
-Scope: Ubuntu Desktop versus Ubuntu Server 26.04.1 LTS, standard updated installations, identical VirtualBox hardware and application, one simulated product-release traffic event, one Windows laptop. The presentation is ten minutes, ending in a local demonstration. No benchmark results exist yet. This is a research synthesis and experimental design, not evidence that either OS wins.
+Scope: Ubuntu Desktop versus Ubuntu Server 26.04.1 LTS, standard updated installations, identical VirtualBox hardware except the explicitly authorized graphics controllers, identical application, one simulated product-release traffic event, one Windows laptop. The presentation is ten minutes, ending in a local demonstration. No benchmark results exist yet. This is a research synthesis and experimental design, not evidence that either OS wins.
 
 Revision 2026-12-04: the owner authorized 26.04.1 LTS / CPython 3.14.4 for both
 installed guests. Hypotheses H1–H6 and experimental controls remain unchanged.
@@ -10,6 +10,13 @@ background from the original research, not verified statements about 26.04.1.
 Record actual 26.04.1 kernels, desktop/session/packages and services; do not infer
 an edition-specific scheduler or performance outcome from those older notes.
 No pilot or formal findings have been supplied.
+
+Graphics revision, also authorized 2026-12-04: Desktop requires **VBoxSVGA** and
+Server **VMSVGA** for stable operation, according to the owner. Both retain
+128 MiB VRAM and disabled 3D. This is a potential confounding variable, not a
+finding that graphics have no impact. Record both controllers and keep them fixed
+through pilots/formal trials. Their performance impact is unknown; this design
+cannot separate controller effects from OS-edition effects. H1–H6 remain unchanged.
 
 ### 1. Research question and hypotheses
 
@@ -99,7 +106,7 @@ The scale model represents relative traffic intensity rather than a linear hardw
 
 ### 9. Virtualization and benchmarking validity
 
-VirtualBox NAT is for preparation; host-only networking carries the experiment and SSH/file transfer, with NAT disconnected during trials. The host runs the load generator; only one guest runs at a time during formal tests. Same virtual CPU cap, RAM, disk controller/format/provisioning, NIC type, graphics settings, Guest Additions policy and hypervisor backend. Record Windows power plan, host CPU/RAM, host-side CPU use, k6 CPU and memory, VirtualBox version and host backend. Oracle notes Windows Hyper-V coexistence can affect performance; do not disable security features for this class exercise. Keep the configuration fixed. [R13]
+VirtualBox NAT is for preparation; host-only networking carries the experiment and SSH/file transfer, with NAT disconnected during trials. The host runs the load generator; only one guest runs at a time during formal tests. Same virtual CPU cap, RAM, disk controller/format/provisioning, NIC type, 128 MiB VRAM, disabled 3D, Guest Additions policy and hypervisor backend; graphics controllers follow the specific documented exception above. Record Windows power plan, host CPU/RAM, host-side CPU use, k6 CPU and memory, VirtualBox version and host backend. Oracle notes Windows Hyper-V coexistence can affect performance; do not disable security features for this class exercise. Keep the configuration fixed. [R13]
 
 A shared physical laptop cannot perfectly isolate the generator and guest. Check for host CPU/RAM saturation, generator resource limits, disk pressure, and clock alignment. A high host CPU reading may make results ambiguous even if guest PSI is low. Preserve failures, classify invalid runs with evidence, and repeat paired runs rather than discard unfavorable outcomes. If the generator prevents reaching guest saturation, report that limit rather than invent an OS capacity. [R11, R13, R14]
 

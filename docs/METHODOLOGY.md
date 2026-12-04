@@ -5,7 +5,19 @@ Target revision authorized 2026-12-04: both guests use Ubuntu 26.04.1 LTS / CPyt
 Status: proposed protocol implemented; **not frozen, no measured capacity or OS
 comparison yet**. Default updated 26.04.1 installations are the treatments, including
 their actual default kernel/service/swap choices. No GUI-off or matched-kernel arm.
-One physical Windows laptop, equal VirtualBox hardware, one guest at a time.
+One physical Windows laptop, equal VirtualBox hardware with the specific graphics
+exception below, one guest at a time.
+
+The owner authorized **UBUNTUDESKTOP: VBoxSVGA / UBUNTUSERVER: VMSVGA** on
+2026-12-04 because those respective controllers are required for stable operation.
+Both retain **128 MiB VRAM, 3D off**. Every other checked virtual hardware field
+remains equal. Preflight enforces the exact mapping; pilot repeats, profile freeze
+and formal validation retain both observed fingerprints. Paired comparisons
+describe these two documented deployment configurations. The controller difference
+is a potential confounding variable with unknown performance impact, which is not
+assumed zero. The design cannot isolate an OS-edition effect from a controller
+effect. Analysis records the exception and repeats this limitation; no third arm
+or graphics-specific workload is added.
 
 Hardware is established by actual host CIM output, common read-only VirtualBox
 settings, guest inventory and an operator review of ISO/installer, disk/controller,

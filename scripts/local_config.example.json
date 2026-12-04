@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "description": "Verified owner-reported connections, 2026-12-04; Desktop static .101 supersedes .103. Owner authorized Ubuntu 26.04.1 LTS / Python 3.14.4 on both guests. Before collection: power off the other VM, disable adapter 3, disconnect NAT cable 1 and match graphics controllers. MACs and VM UUIDs are intentionally omitted.",
+  "description": "Verified owner-reported connections, 2026-12-04; Desktop static .101 supersedes .103. Owner authorized Ubuntu 26.04.1 LTS / Python 3.14.4 and the specific Desktop VBoxSVGA / Server VMSVGA exception, both 128 MiB VRAM and 3D off. Before collection: power off the other VM, disable adapter 3 and disconnect NAT cable 1. MACs and VM UUIDs are intentionally omitted.",
   "host_only_subnet": "192.168.56.0/24",
   "host_only_ip": "192.168.56.1",
   "host_only_interface": "Ethernet 3",
@@ -13,6 +13,7 @@
       "ip": "192.168.56.101",
       "ip_assignment": "static",
       "vm": "UBUNTUDESKTOP",
+      "expected_graphics_controller": "vboxsvga",
       "ssh_user": "desktop",
       "guest_repo": "/home/desktop/OS_final",
       "guest_interface": "enp0s8",
@@ -24,6 +25,7 @@
       "ip": "192.168.56.102",
       "ip_assignment": "static",
       "vm": "UBUNTUSERVER",
+      "expected_graphics_controller": "vmsvga",
       "ssh_user": "server",
       "guest_repo": "/home/server/OS_final",
       "guest_interface": "enp0s8",

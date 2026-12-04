@@ -8,6 +8,7 @@ from analysis.metrics import aggregate
 from analysis.validate import validate_run
 from scripts.common import (DURATIONS, FACTORS, STAGES, git_state, identifier, sha,
                             source_hashes, validate_profile, write_json)
+from scripts.hardware import freeze_hardware
 
 
 def confirmed_capacity(passing):
@@ -73,6 +74,7 @@ def freeze(root, reviews, experiment, vus, max_rate, max_vus):
             if m['os'] in snapshots:
                 prior=snapshots[m['os']]
                 if (prior['host'] != m['host'] or prior['vm'] != m['vm'] or prior['monitoring'] != m['monitoring'] or prior['target'] != m['target']
+                        or prior.get('vm_by_os') != m.get('vm_by_os') or prior.get('hardware_exception') != m.get('hardware_exception')
                         or any(prior['guest'][k] != m['guest'][k] for k in ('python','python_implementation','python_build','python_compiler','dependencies','kernel','logical_cpus','mem_total_kib','root_filesystem'))):
                     raise ValueError('passing pilots changed host/guest settings; separate experiment versions')
             snapshots[m['os']] = m
@@ -81,8 +83,9 @@ def freeze(root, reviews, experiment, vus, max_rate, max_vus):
     capacity,highest=confirmed_capacity(passing)
     d, s = snapshots['desktop'], snapshots['server']
     shared_keys = ('python','python_implementation','python_build','python_compiler','dependencies')
-    if any(d['guest'][k] != s['guest'][k] for k in shared_keys) or d['vm'] != s['vm'] or d['host'] != s['host']:
+    if any(d['guest'][k] != s['guest'][k] for k in shared_keys) or d['host'] != s['host']:
         raise ValueError('pilot Python runtime/build/dependencies, host or virtual hardware differ; resolve the discrepancy and repilot both')
+    hardware=freeze_hardware(snapshots,reviews['storage_and_backend_review'])
     monitors=monitoring_maps(snapshots)
     targets={os:m['target'] for os,m in snapshots.items()}
     if any(t.get('ip_assignment') not in ('static','reserved') for t in targets.values()):
@@ -99,7 +102,7 @@ def freeze(root, reviews, experiment, vus, max_rate, max_vus):
              safety=dict(max_rate=max_rate,max_vus=max_vus),
              freeze=dict(commit=state['commit'],source_hashes=source_hashes(),
                          monitoring=dict(interval_s=1,pss_every_s=5),monitoring_by_os=monitors,targets_by_os=targets,
-                         hardware=dict(host=d['host'],vm=d['vm'],manual_review=reviews['storage_and_backend_review']),
+                         hardware=hardware,
                          software=dict(guests={os:m['guest'] for os,m in snapshots.items()}),
                          pilot_evidence=evidence,
                          protocol=dict(stabilize_s=120,warmup_s=20,warmup_wait_s=30,idle_s=30,tail_s=15,

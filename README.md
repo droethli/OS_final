@@ -3,7 +3,8 @@
 A local, paired experiment comparing default Ubuntu Desktop and Ubuntu Server
 26.04.1 LTS under one simulated product launch. One Windows laptop runs k6 against
 one VirtualBox guest at a time. Both guests use identical Flask code, pinned
-dependencies, Gunicorn settings, virtual hardware and scheduled session arrivals.
+dependencies, Gunicorn settings and scheduled session arrivals. Virtual hardware
+is equal except for the specific graphics-controller exception described below.
 
 The guest operating systems are specified below. Host hardware details are
 owner-reported; installed OS builds and VM settings still require confirmation.
@@ -37,8 +38,13 @@ Server's root is ext4 under LVM, so the collector counts the parent disk once.
 
 [The schema-2 configuration template](scripts/local_config.example.json) records
 those verified per-VM settings. Copy it to ignored `data/local/config.json`.
-Before collection, disable adapter 3, disconnect the NAT cable, match the current
-graphics-controller mismatch, and power off the other VM. Observed equal
+The owner authorized **Desktop VBoxSVGA / Server VMSVGA** for stability, both with
+**128 MiB VRAM and 3D off**. Preflight checks each respective controller and keeps
+every other hardware equality check. Both fingerprints and the exception are
+recorded in manifests and frozen profiles. This is a potential confounding
+variable with unknown performance impact; paired results cannot isolate an OS-only
+effect. Before collection, disable adapter 3, disconnect the NAT cable, and power
+off the other VM. Observed equal
 allocations are 1 vCPU, 4 GiB RAM and 25 GiB disks. Preflight verifies the actual
 release/runtime, code, virtual hardware, host alias/description, route and devices;
 it reports discrepancies and stops. Gunicorn starts, waits for health and stops

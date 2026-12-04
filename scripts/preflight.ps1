@@ -29,6 +29,8 @@ function Get-GuestSettings($Config, [string]$OSLabel) {
     foreach ($field in @('ip','vm','ssh_user','guest_repo','guest_interface','guest_device')) {
         if (-not $selected[$field]) { throw "Unverified guests.$OSLabel.$field : replace its null value with an observed value before smoke testing" }
     }
+    $exception=Get-HardwareException
+    if ($selected['expected_graphics_controller'] -cne $exception.graphicscontroller_by_os[$OSLabel]) { throw "Set guests.$OSLabel.expected_graphics_controller to '$($exception.graphicscontroller_by_os[$OSLabel])' from the authorized contract; see local_config.example.json" }
     $address=[Net.IPAddress]::Parse($selected.ip)
     $bytes=$address.GetAddressBytes()
     if ($address.AddressFamily -ne [Net.Sockets.AddressFamily]::InterNetwork -or $address.ToString() -cne $selected.ip -or
@@ -147,6 +149,52 @@ function Get-VMSettings([string]$Name) {
     return @{ state=$values['VMState']; hardware=$hardware }
 }
 
+function Get-HardwareException {
+    return Get-Content -Raw "$PSScriptRoot/hardware_contract.json" | ConvertFrom-Json -AsHashtable
+}
+
+function Assert-VMHardwarePair($VMs) {
+    $exception=Get-HardwareException
+    if ($VMs.Count -ne 2 -or -not $VMs.Contains('desktop') -or -not $VMs.Contains('server')) { throw 'Both per-OS virtual hardware records required' }
+    foreach ($label in @('desktop','server')) {
+        $vm=$VMs[$label]
+        foreach ($key in @('graphicscontroller','vram','accelerate3d')) {
+            $expected=if ($key -eq 'graphicscontroller') { $exception.graphicscontroller_by_os[$label] } else { $exception[$key] }
+            if ($vm[$key] -cne $expected) { throw "$label $key must be '$expected'; observed '$($vm[$key])'" }
+        }
+    }
+    $keys=@($VMs.desktop.Keys)+@($VMs.server.Keys) | Sort-Object -Unique
+    $differences=@(foreach ($key in $keys) {
+        if ($key -ne 'graphicscontroller' -and ($VMs.desktop[$key] -cne $VMs.server[$key] -or
+            -not $VMs.desktop.Contains($key) -or -not $VMs.server.Contains($key))) { $key }
+    })
+    if ($differences.Count) { throw "Guest virtual hardware differs outside authorized graphics exception: $($differences -join ', ')" }
+}
+
+function Assert-FrozenVMHardware($VMs, $Hardware, [string]$OSLabel) {
+    if ($Hardware['vm_by_os']) {
+        Assert-VMHardwarePair $Hardware.vm_by_os
+        $exception=Get-HardwareException
+        if (($Hardware.exception | ConvertTo-Json -Depth 10 -Compress) -ne ($exception | ConvertTo-Json -Depth 10 -Compress)) { throw 'Frozen hardware exception differs from authorized contract' }
+        foreach ($label in @('desktop','server')) {
+            $observed=$VMs[$label];$frozen=$Hardware.vm_by_os[$label]
+            if ($observed.Count -ne $frozen.Count) { throw "Frozen VM inventory differs: $label" }
+            foreach ($key in $observed.Keys) {
+                if ($frozen[$key] -cne $observed[$key]) { throw "Frozen VM setting differs: $label.$key" }
+            }
+        }
+        $common=$Hardware.vm
+        if ($common.Count -ne $VMs.desktop.Count-1 -or $common.Contains('graphicscontroller')) { throw 'Frozen common VM hardware inventory differs' }
+        foreach ($key in $common.Keys) {
+            if ($common[$key] -cne $VMs.desktop[$key]) { throw "Frozen common VM setting differs: $key" }
+        }
+    } else {
+        foreach ($key in $VMs[$OSLabel].Keys) {
+            if ($Hardware.vm[$key] -cne $VMs[$OSLabel][$key]) { throw "Frozen VM setting differs: $key" }
+        }
+    }
+}
+
 function Invoke-Preflight($Config, [string]$IP, [string]$OSLabel, [string]$Mode, $TrafficProfile, [string]$Python) {
     $selected=Get-GuestSettings $Config $OSLabel
     $allowed = @($Config.guests.desktop.ip, $Config.guests.server.ip)
@@ -161,10 +209,8 @@ function Invoke-Preflight($Config, [string]$IP, [string]$OSLabel, [string]$Mode,
     $other = Get-VMSettings $Config.guests[$otherOS].vm
     Assert-SingleGuest $active $other $Mode
     Assert-RunningVMList (Invoke-Checked VBoxManage @('list','runningvms')) $selected.vm
-    if (($active.hardware | ConvertTo-Json -Compress) -ne ($other.hardware | ConvertTo-Json -Compress)) {
-        $differences=@(foreach ($key in $active.hardware.Keys) { if ($active.hardware[$key] -ne $other.hardware[$key]) { "$key selected=$($active.hardware[$key]) other=$($other.hardware[$key])" } })
-        throw "Guest virtual hardware differs: $($differences -join '; ')"
-    }
+    $vms=@{};$vms[$OSLabel]=$active.hardware;$vms[$otherOS]=$other.hardware
+    Assert-VMHardwarePair $vms
     $k6 = Invoke-Checked k6 @('version')
     if (-not $k6.StartsWith($Config.k6_version)) { throw 'k6 differs from configured pinned version' }
     $guest = (Invoke-Guest $Config $IP '.venv/bin/python -m scripts.guest_metadata') | ConvertFrom-Json -AsHashtable
@@ -200,9 +246,7 @@ function Invoke-Preflight($Config, [string]$IP, [string]$OSLabel, [string]$Mode,
                 foreach ($dep in $frozen[$key].Keys) { if ($guest[$key][$dep] -ne $frozen[$key][$dep]) { throw 'Frozen dependencies differ' } }
             } elseif ($a -ne $b) { throw "Frozen runtime differs: $key" }
         }
-        foreach ($key in $active.hardware.Keys) {
-            if ($TrafficProfile.freeze.hardware.vm[$key] -ne $active.hardware[$key]) { throw "Frozen VM setting differs: $key" }
-        }
+        Assert-FrozenVMHardware $vms $TrafficProfile.freeze.hardware $OSLabel
         if ($selected['ip_assignment'] -notin @('static','reserved')) { throw 'Formal requires verified static/reserved target addressing' }
         $frozenMonitor=if ($TrafficProfile.freeze['monitoring_by_os']) { $TrafficProfile.freeze.monitoring_by_os[$OSLabel] } else { $TrafficProfile.freeze.monitoring }
         if ($frozenMonitor.interface -ne $selected.guest_interface -or $frozenMonitor.device -ne $selected.guest_device) { throw 'Frozen monitoring NIC/device differs for selected OS' }
@@ -215,5 +259,6 @@ function Invoke-Preflight($Config, [string]$IP, [string]$OSLabel, [string]$Mode,
         }
         if (($TrafficProfile.freeze.hardware.host.cpu | ConvertTo-Json -Compress) -ne ($hostInfo.cpu | ConvertTo-Json -Compress)) { throw 'Frozen physical CPU differs' }
     }
-    return @{ guest=$guest; host_info=$hostInfo; vm=$active.hardware; local=$local; k6=$k6 }
+    return @{ guest=$guest; host_info=$hostInfo; vm=$active.hardware; vm_by_os=$vms;
+        hardware_exception=(Get-HardwareException); local=$local; k6=$k6 }
 }

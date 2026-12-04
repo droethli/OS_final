@@ -63,8 +63,8 @@ legacy global fields are rejected with a migration diagnostic. MACs, VM UUIDs,
 Windows identifiers and unrelated VM details are not copied into source.
 
 The owner reports equal 1 vCPU / 4 GiB / 25 GiB allocations. This is within the
-original permission to choose equal laptop-appropriate hardware. Current blockers
-are connected NAT cables, extra adapter 3 (`intnet`), and different graphics
+original permission to choose equal laptop-appropriate hardware. At that revision,
+blockers were connected NAT cables, extra adapter 3 (`intnet`), and different graphics
 controllers (`vmsvga` vs `vboxsvga`). Corrections are manual with VMs off; preflight
 continues to reject them. The other guest must be fully off in every mode,
 including this laptop's demo. No VM power/security/kernel changes are automated.
@@ -91,3 +91,30 @@ setup-uv attempt also failed before tests because its release mirror lacked the
 uv artifact. The PyPI bootstrap installs no global packages and avoids that
 mirror. This changes CI provisioning, not the installed guest OS/Python, formal
 validation or benchmark configuration.
+
+## 2026-12-04: specific graphics-controller stability exception
+
+After a reported Desktop smoke preflight failure (`vboxsvga` selected versus
+`vmsvga` peer), the owner explicitly required those respective controllers for
+stable VM operation and authorized this sole hardware exception. This supersedes
+the earlier instruction to match controllers, not any other hardware control.
+UBUNTUDESKTOP must use VBoxSVGA; UBUNTUSERVER must use VMSVGA; both must retain
+128 MiB VRAM and disabled 3D. All other sanitized VirtualBox fields still match.
+
+One source-controlled JSON record supplies the exact mapping to PowerShell and
+Python. Local config expectations must agree with it. Preflight observes both
+VMs even while the peer is powered off; manifests retain selected `vm`, full
+`vm_by_os`, and `hardware_exception`. Freeze retains common fields separately
+from per-OS fingerprints and the exact exception. Repeated pilots, formal
+preflight and offline validation reject changed mappings or other hardware drift.
+Historical artifacts remain readable under strict old checks, without rewriting
+or retroactively accepting failed runs. Current-source pilots are still required.
+
+The exception is informational provenance for eligible paired comparisons, not
+a waiver of host/generator, missing-data, clock or accounting checks. Analysis
+records controllers/exception ID and discloses a potential confound whose impact
+is unknown and is not assumed zero. No OS-only causal attribution is justified.
+Application, workload, hypotheses, protocol/collectors, thresholds and scope are
+unchanged. Existing local data and the owner's failed smoke directories were
+not modified. Testing and the review of remaining controls are recorded in
+VERIFICATION.md; future actual VM execution remains the owner's task.
