@@ -60,7 +60,7 @@ def freeze(root, reviews, experiment, vus, max_rate, max_vus):
         rate = p['start_rate']
         if p['duration_s'] != 60 or any(s['target'] != rate for s in p['stages']):
             raise ValueError('pilot must be a constant 60 s plateau')
-        if acceptable and (m.get('commit') != state['commit'] or m.get('source_hashes') != source_hashes()):
+        if m.get('commit') != state['commit'] or m.get('source_hashes') != source_hashes():
             raise ValueError('pilot source differs; repilot both with final source')
         assessment = dict(run_id=m['run_id'], os=m['os'], rate=rate, sustainable=acceptable,
                           metrics=metrics, review=review, validation=report)

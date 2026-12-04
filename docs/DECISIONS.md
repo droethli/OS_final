@@ -160,8 +160,8 @@ Retain the two-passing-repeat and current-source gates: four fresh 80/s plateaus
 (two per OS) at the final shared commit, with VUs taken from actual earlier 80/s
 profiles. Do not restart 5–40. Historical reanalysis informs the candidate but
 cannot relabel old SHA measurements as current-source freeze evidence. Rejected
-historical attempts can remain indexed evidence; only passing current-source
-pilots establish the freeze. Use a shared max_rate=80 so a C=80 reference yields
+historical attempts remain externally indexed evidence; every freeze input must
+match current source, including retained failed attempts. Use a shared max_rate=80 so a C=80 reference yields
 a jointly capped 80/s peak rather than an unconfirmed 120/s. If 80/s fails the
 retained latency/host/coverage criteria, confirm a lower shared candidate.
 

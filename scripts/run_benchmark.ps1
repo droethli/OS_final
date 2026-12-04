@@ -36,6 +36,7 @@ $manifest=@{schema_version=1;phase=$Mode;synthetic=$false;run_id=$RunId;pair_id=
     experiment_id=$ExperimentId;os=$OSLabel;status='preflight_failed';
     start_utc=[DateTimeOffset]::UtcNow.ToString('o');exit_codes=@{};errors=@();deviations=@();timings=@{}}
 $hostProcess=$null; $guestProcess=$null; $k6Process=$null; $prepared=$false; $remoteTouched=$false
+$finalized=$false
 $stopFile=Join-Path $directory 'host.stop'; $abortFile=Join-Path $directory 'host.abort'
 $pidFile=Join-Path $directory 'k6.pid'
 $invocation=[guid]::NewGuid().ToString('N')
@@ -203,12 +204,13 @@ try {
     # Validation before sealing; later validation verifies every sealed byte.
     try {
         $null=Invoke-Checked $Python @('-c','import os; from pathlib import Path; from scripts.common import write_json,seal; from analysis.validate import validate_run; p=Path(os.environ["RUN_DIRECTORY"]); write_json(p/"validation.json",validate_run(p,sealed=False)); seal(p)')
+        $finalized=$true
     } catch { Write-Warning "Final validation/seal failed: $_" }
     Write-Host "Preserved run: $directory"
 }
 if ($manifest.status -ne 'completed') { exit 1 }
 $validationPath=Join-Path $directory 'validation.json'
-if (-not (Test-Path $validationPath) -or -not (Get-Content -Raw $validationPath | ConvertFrom-Json -AsHashtable).valid) {
+if (-not $finalized -or -not (Test-Path $validationPath) -or -not (Get-Content -Raw $validationPath | ConvertFrom-Json -AsHashtable).valid) {
     Write-Warning 'Collection completed but validation failed; preserve this attempt and inspect validation.json before proceeding.'
     exit 2
 }

@@ -23,4 +23,4 @@ Final reliability pass (2026-12-04, owner-authorized three-pair protocol):
 - [x] Apply three-pair order to freeze, observations, validation, analysis and figures.
 - [x] Exercise the complete synthetic pipeline and preserve raw/reanalysis provenance.
 - [x] Document four targeted 80/s confirmations, unique paths and all six formal commands.
-- [ ] Run Python/PowerShell tests, verify CI, commit and push.
+- [x] Run Python/PowerShell tests, verify Linux/Windows CI, commit and push (see VERIFICATION.md and Actions).

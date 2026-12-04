@@ -415,3 +415,19 @@ No application, customer workload, collector methodology, dependency lock,
 hypothesis or hardware/network requirement changed. No raw data was edited,
 no real VM experiments were run remotely, and no presentation was created.
 CI verification is recorded for the pushed commit in GitHub Actions.
+Final source-integrity review also retains the strict check for **every** pilot
+input to freezing (including failed attempts), and rejects a missing commit.
+Historical reanalysis remains an external report; no source-bridging exemption is
+used. The dedicated current-source confirmation root avoids mixing revisions.
+The strict final source-gate suite passed all 43 tests again in 18.899 s.
+Runner finalization also requires successful validation **and** sealing before
+returning success; a partial/failed seal cannot be mistaken for a valid run merely
+because a validation file was written first.
+
+Native [CI run 47400791145](https://github.com/droethli/OS_final/actions/runs/47400791145)
+for `5c18f0e06a729d60cbc070a751de5a060d0a57e5` passed **both Linux (exact guest
+Python 3.14.4) and Windows (host Python 3.12)**, including applicable Python,
+dependency and PowerShell checks plus Linux shell and dedicated k6 loopback checks.
+The final strict-source/finalization follow-up runs the same CI; its result is
+available in Actions for the final handoff SHA. No source version is substituted
+for actual VM evidence, and no unresolved local software-test failure remains.
